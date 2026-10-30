@@ -1,0 +1,5 @@
+id = "REQ-FILTER"
+type = "Requirement"
+status = "APPROVED"
+title = "Digital filter stages compute Q8 EMA low-pass, windowed moving average and median-of-three spike rejection"
+links = ["US-1"]
