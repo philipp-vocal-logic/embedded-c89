@@ -86,8 +86,11 @@ id = "reviewer"
 commit_prefix = "review"
 allow_write = ["trace/**/*.toml"]
 checks = [
+    "make -s gen-check",
+    "make -s lint",
+    "make -s test-all",
+    "make -s cross",
     "uv run glossary --config glossary.toml",
     "uv run trace-check traceability.toml",
-    "make -s test",
 ]
 prompt = "Review diff against {target}; set status = 'APPROVED' in trace/."

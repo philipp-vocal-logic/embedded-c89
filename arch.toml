@@ -1,18 +1,28 @@
-# Layering: main -> wiring -> app -> hal ; sched -> hal ; ports implement hal.
+# Layering: main -> wiring -> app -> hal ; sched -> hal ; support -> hal ; ports implement hal.
 [[rules]]
 files = ["include/hal/*.h", "src/hal/*.c"]
-forbid = ['#\s*include\s+"(app|sched|wiring|gen|port)/']
-fix = "hal is the lowest layer: it must not include app, sched, wiring, gen or port headers."
+forbid = ['#\s*include\s+"(app|sched|support|wiring|gen|port)/']
+fix = "hal is the lowest layer: it must not include app, sched, support, wiring, gen or port headers."
+
+[[rules]]
+files = ["include/support/*.h", "src/support/*.c"]
+forbid = ['#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|app|sched|wiring|gen|port)']
+fix = "support only depends on hal/hal_types.h and other support headers."
 
 [[rules]]
 files = ["include/sched/*.h", "src/sched/*.c"]
-forbid = ['#\s*include\s+"(app|wiring|gen|port)/']
+forbid = ['#\s*include\s+"(app|support|wiring|gen|port)/']
 fix = "sched only depends on hal types; tasks are injected as a table by wiring."
 
 [[rules]]
 files = ["include/app/*.h", "src/app/*.c"]
 forbid = ['#\s*include\s+"(sched|wiring|gen|port)/']
 fix = "app is pure logic on hal_signal; signals are injected by main, never looked up from wiring or ports."
+
+[[rules]]
+files = ["include/port/*.h", "src/port/host/*.c", "src/port/rp2040/*.c", "src/port/rp2040/*.h"]
+forbid = ['#\s*include\s+"(app|sched|support|wiring|gen)/']
+fix = "Ports only implement the HAL interface and must not depend on higher layers."
 
 [[rules]]
 files = ["src/main.c", "src/port/rp2040/*.c"]
@@ -24,9 +34,9 @@ fix = "Target code must not include the host fake port."
 files = ["include/**/*.h", "src/**/*.c", "src/**/*.h"]
 max_lines = 150
 forbid = [
-    '\b(malloc|calloc|realloc|free)\s*\(',
-    '#\s*include\s*<(stdio|stdlib|string|math|setjmp|signal|time)\.h>',
-    '\b(printf|sprintf|scanf|puts|exit|abort)\s*\(',
+    '\b(malloc|calloc|realloc|free|alloca|__builtin_alloca)\s*\(',
+    '#\s*include\s*<(stdio|stdlib|string|math|setjmp|signal|time|assert)\.h>',
+    '\b(printf|sprintf|scanf|puts|exit|abort|rand|srand|system|getenv|qsort|bsearch)\s*\(',
     '\b(float|double|goto|setjmp|longjmp)\b',
 ]
 fix = "No heap, stdio, libc process control, floating point or goto in firmware; use static storage and hal_status."

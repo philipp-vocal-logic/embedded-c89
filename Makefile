@@ -12,8 +12,12 @@ CROSS_FLAGS := $(WARN) -Iinclude -mcpu=cortex-m0plus -mthumb -Os -ffreestanding 
                -ffunction-sections -fdata-sections
 CROSS_LDFLAGS := -nostdlib -T src/port/rp2040/rp2040.ld -Wl,--gc-sections -lgcc
 
+SUPPORT_SRC := src/support/dsp_math.c src/support/ring_queue.c src/support/lifo_stack.c \
+               src/support/signal_filter.c src/support/integrator.c \
+               src/support/param_store.c src/support/regulator.c
 CORE_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
-            src/app/app_button.c src/wiring/wiring.c src/gen/wiring_gen.c
+            src/app/app_button.c src/wiring/wiring.c src/gen/wiring_gen.c \
+            $(SUPPORT_SRC)
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
 TARGET_SRC := $(CORE_SRC) src/main.c src/port/rp2040/rp2040_port.c src/port/rp2040/startup.c
 TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(wildcard tests/test_*.c))

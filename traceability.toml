@@ -16,7 +16,7 @@ id = "APPROVED-STORY-NEEDS-REQ"
 source_type = "Story"
 when_status = "APPROVED"
 target_type = "Requirement"
-target_status = ["APPROVED"]
+target_status = ["DRAFT", "APPROVED"]
 
 [[rules]]
 id = "APPROVED-REQ-NEEDS-STORY"

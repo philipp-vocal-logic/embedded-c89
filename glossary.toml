@@ -37,3 +37,18 @@ forbidden_terms = ["deglitch"]
 term = "port"
 definition = "Hardware specific implementation of the HAL interfaces, either the host fake or RP2040 registers."
 forbidden_terms = ["bsp"]
+
+[[terms]]
+term = "filter"
+definition = "A deterministic digital stage that attenuates noise or spikes from a stream of input samples."
+forbidden_terms = ["smoother"]
+
+[[terms]]
+term = "regulator"
+definition = "A closed-loop control element that computes an actuator output from a setpoint and measurement."
+forbidden_terms = ["governor", "compensator"]
+
+[[terms]]
+term = "parameter"
+definition = "A bounded configuration setting stored with a checksum in the parameter store."
+forbidden_terms = ["knob", "tunable"]
