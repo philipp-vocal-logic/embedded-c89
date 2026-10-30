@@ -1,0 +1,5 @@
+id = "REQ-HEARTBEAT"
+type = "Requirement"
+status = "APPROVED"
+title = "Heartbeat task toggles the status LED each run and counts write faults"
+links = ["US-1"]

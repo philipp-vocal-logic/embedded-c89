@@ -1,0 +1,5 @@
+id = "REQ-WIRING"
+type = "Requirement"
+status = "APPROVED"
+title = "Generated wiring configures every board signal and provides a schedulable task table"
+links = ["US-1"]

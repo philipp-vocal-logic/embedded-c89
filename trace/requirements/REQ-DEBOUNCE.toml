@@ -1,0 +1,5 @@
+id = "REQ-DEBOUNCE"
+type = "Requirement"
+status = "APPROVED"
+title = "Button task accepts a level after APP_DEBOUNCE_SAMPLES equal samples and restarts on read faults"
+links = ["US-1"]

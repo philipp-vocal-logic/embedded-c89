@@ -1,0 +1,5 @@
+id = "REQ-SCHED"
+type = "Requirement"
+status = "APPROVED"
+title = "Static scheduler runs tasks at period and offset, wrap-around safe, counts overruns and rejects invalid tables"
+links = ["US-1"]

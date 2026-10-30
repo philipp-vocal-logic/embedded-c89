@@ -1,0 +1,5 @@
+id = "REQ-WIREGEN"
+type = "Requirement"
+status = "APPROVED"
+title = "wiregen validates board TOML, generates C tables and detects drift"
+links = ["US-1"]

@@ -1,0 +1,32 @@
+# Raspberry Pi Pico (RP2040) demo wiring. Regenerate with `make gen`.
+[board]
+name = "pico"
+
+[[signals]]
+name = "LED_STATUS"   # onboard LED (Pico, not Pico W)
+pin = 25
+dir = "out"
+active = "high"
+
+[[signals]]
+name = "LED_USER"
+pin = 14
+dir = "out"
+active = "high"
+
+[[signals]]
+name = "BTN_USER"     # push button to GND
+pin = 15
+dir = "in"
+active = "low"
+pull = "up"
+
+[[tasks]]
+name = "heartbeat"
+period_ms = 500
+offset_ms = 0
+
+[[tasks]]
+name = "button"
+period_ms = 10
+offset_ms = 1
