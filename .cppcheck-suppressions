@@ -1,0 +1,12 @@
+# Documented MISRA C:2012 deviations and cppcheck noise (one entry per line: id[:path]).
+# 2.3 (advisory): negative-array-size typedefs are C89 compile-time assertions.
+misra-c2012-2.3:include/hal/hal_types.h
+misra-c2012-2.3:src/wiring/wiring.c
+# 11.4 (advisory): memory-mapped registers and linker symbols need integer/pointer casts;
+# confined to the hardware port.
+misra-c2012-11.4:src/port/rp2040/*
+# 8.11 (advisory): linker script symbols have no C-visible size.
+misra-c2012-8.11:src/port/rp2040/startup.c
+# 8.7 (advisory): generated board signals are a public API for main.c and the tests.
+misra-c2012-8.7:src/gen/wiring_gen.c
+missingIncludeSystem

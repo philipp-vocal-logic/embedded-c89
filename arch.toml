@@ -1,0 +1,43 @@
+# Layering: main -> wiring -> app -> hal ; sched -> hal ; ports implement hal.
+[[rules]]
+files = ["include/hal/*.h", "src/hal/*.c"]
+forbid = ['#\s*include\s+"(app|sched|wiring|gen|port)/']
+fix = "hal is the lowest layer: it must not include app, sched, wiring, gen or port headers."
+
+[[rules]]
+files = ["include/sched/*.h", "src/sched/*.c"]
+forbid = ['#\s*include\s+"(app|wiring|gen|port)/']
+fix = "sched only depends on hal types; tasks are injected as a table by wiring."
+
+[[rules]]
+files = ["include/app/*.h", "src/app/*.c"]
+forbid = ['#\s*include\s+"(sched|wiring|gen|port)/']
+fix = "app is pure logic on hal_signal; signals are injected by main, never looked up from wiring or ports."
+
+[[rules]]
+files = ["src/main.c", "src/port/rp2040/*.c"]
+forbid = ['#\s*include\s+"port/']
+fix = "Target code must not include the host fake port."
+
+# Strict embedded subset for all production code (generated code included).
+[[rules]]
+files = ["include/**/*.h", "src/**/*.c", "src/**/*.h"]
+max_lines = 150
+forbid = [
+    '\b(malloc|calloc|realloc|free)\s*\(',
+    '#\s*include\s*<(stdio|stdlib|string|math|setjmp|signal|time)\.h>',
+    '\b(printf|sprintf|scanf|puts|exit|abort)\s*\(',
+    '\b(float|double|goto|setjmp|longjmp)\b',
+]
+fix = "No heap, stdio, libc process control, floating point or goto in firmware; use static storage and hal_status."
+
+[[rules]]
+files = ["tests/*.c", "tests/*.h", "tests/*.py"]
+max_lines = 300
+fix = "Keep test modules concise and atomic."
+
+[[rules]]
+files = ["tools/*.py"]
+max_lines = 250
+forbid = ['^\s*(from|import)\s+(?!__future__|argparse|re|sys|tomllib|dataclasses|pathlib)\w+']
+fix = "The wiring generator is stdlib-only (argparse, re, sys, tomllib, dataclasses, pathlib)."

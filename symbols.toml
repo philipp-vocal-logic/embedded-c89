@@ -1,0 +1,23 @@
+[settings]
+include = ["include/**/*.h", "src/**/*.c", "src/**/*.h", "tools/**/*.py", "tests/**/*.py", "tests/**/*.c", "tests/**/*.h"]
+exclude = []
+forbidden_subwords = [
+    "data",
+    "info",
+    "item",
+    "obj",
+    "val",
+    "temp",
+    "mgr",
+    "manager",
+    "helper",
+    "util",
+    "stuff",
+    "misc",
+]
+
+[replacements]
+check = ["lint", "scan", "analyze", "inspect", "audit"]
+render = ["emit", "format_file"]
+index = ["idx", "pos"]
+error = ["err", "exc"]

@@ -1,0 +1,17 @@
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  misc-*,
+  readability-function-cognitive-complexity,
+  readability-function-size,
+  -bugprone-easily-swappable-parameters,
+  -misc-include-cleaner
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'include/.*'
+CheckOptions:
+  - key: readability-function-cognitive-complexity.Threshold
+    value: 10
+  - key: readability-function-size.LineThreshold
+    value: 40
