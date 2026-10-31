@@ -1,0 +1,5 @@
+id = "REQ-MOVING-AVG"
+type = "Requirement"
+status = "APPROVED"
+title = "Windowed moving average filter computes exact mean without saturation drift and validates window size"
+links = ["US-1"]

@@ -13,7 +13,7 @@ main ──> wiring (generated) ──> app ──> hal <── port/host   (fak
 | Layer | Path | Responsibility |
 |---|---|---|
 | hal | `include/hal`, `src/hal` | `hal_gpio` (pin I/O), `hal_tick` (wrapping ms), `hal_signal` (active-level mapping) |
-| support | `include/support`, `src/support` | Deterministic C89 building blocks: Q8/saturating `dsp_math`, bounded static `ring_queue` and `lifo_stack`, digital `filter` stages (EMA, moving average, median-of-3), anti-windup `integrator`, CRC-16 `parameter` store and PID/hysteresis `regulator` stages |
+| support | `include/support`, `src/support` | Single-concern deterministic C89 building blocks: Q8/saturating `dsp_math`, `ring_queue`, `lifo_stack`, digital `filter` stages (`ema_filter`, `moving_avg`, `median3_filter`), anti-windup `integrator`, `crc16`, `param_store` and `regulator` stages (`pid_regulator`, `hysteresis_reg`) |
 | port | `src/port/host`, `src/port/rp2040` | Link-time HAL implementations: host fake with fault injection, RP2040 SIO/IO_BANK0/PADS/TIMER registers |
 | app | `include/app`, `src/app` | `heartbeat` (toggle LED) and `button` (debounce, mirror to LED); signals injected by `main` |
 | sched | `include/sched`, `src/sched` | Static cooperative scheduler: constant task table, period/offset, wrap-safe, overrun counter |
@@ -23,12 +23,17 @@ Layering and the embedded subset (no heap, stdio, floating point, `goto`) are en
 
 ## Support Library Modules
 
-- **`dsp_math`**: Saturating 32-bit addition/subtraction/absolute value (`HAL_I32_MIN`..`HAL_I32_MAX` without signed overflow UB), range clamping, symmetric deadband, slew-rate limiting and Q8 linear interpolation.
-- **`containers`**: Fixed-capacity static `ring_queue` (FIFO with wrap-around) and `lifo_stack` (LIFO) with explicit `HAL_ERR_FULL` and `HAL_ERR_EMPTY` status reporting.
-- **`signal_filter`**: Q8 exponential moving average (`ema_filter`), bounded circular moving average (`moving_avg`) and median-of-three impulse rejection (`median3_filter`).
+- **`dsp_math`**: Saturating 32-bit addition/subtraction/multiplication/absolute value and Q8 fixed-point multiplication (`HAL_I32_MIN`..`HAL_I32_MAX` without signed overflow UB), range clamping, symmetric deadband, slew-rate limiting and Q8 linear interpolation.
+- **`ring_queue`**: Fixed-capacity static FIFO circular queue with wrap-around and explicit `HAL_ERR_FULL` / `HAL_ERR_EMPTY` reporting.
+- **`lifo_stack`**: Fixed-capacity static LIFO stack with explicit `HAL_ERR_FULL` / `HAL_ERR_EMPTY` reporting.
+- **`ema_filter`**: First-order Q8 exponential moving average low-pass digital filter.
+- **`moving_avg`**: Bounded circular windowed moving average digital filter with overflow-free quotient/remainder averaging and zero saturation drift.
+- **`median3_filter`**: Median-of-three digital filter stage for single-sample impulse rejection.
 - **`integrator`**: Clamped discrete-time Q8 integrator (`integrator_state`) with anti-windup saturation limits.
+- **`crc16`**: Deterministic CRC-16-CCITT (`0x1021` polynomial, `0xFFFF` seed) over bytes and 32-bit word arrays.
 - **`param_store`**: Bounded static parameter table with range checking, duplicate ID rejection and CRC-16-CCITT integrity verification (`HAL_ERR_CRC`).
-- **`regulator`**: Q8 discrete PID controller (clamped integral anti-windup and derivative-on-measurement) and two-point hysteresis regulator.
+- **`pid_regulator`**: Q8 discrete PID controller with clamped integral anti-windup and derivative on measurement.
+- **`hysteresis_reg`**: Two-point bang-bang hysteresis switching regulator with dead-zone state retention.
 
 ## Wiring generation
 

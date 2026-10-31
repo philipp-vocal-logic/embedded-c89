@@ -1,4 +1,4 @@
-#include "support/containers.h"
+#include "support/lifo_stack.h"
 
 static hal_bool is_stack_ready(const lifo_stack *stack)
 {

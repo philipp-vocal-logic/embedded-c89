@@ -44,7 +44,10 @@ hal_status integrator_step(
     hal_status status = HAL_ERR_ARG;
     if ((integ != HAL_NULL) && (accum_out != HAL_NULL) && (integ->configured == HAL_TRUE))
     {
-        hal_i32 delta = (rate_input * integ->ki_q8 * (hal_i32)integ->dt_ms) / 256;
+        hal_i32 dt_bounded = (integ->dt_ms > (hal_u32)HAL_I32_MAX) ? HAL_I32_MAX
+                                                                   : (hal_i32)integ->dt_ms;
+        hal_i32 rate_dt = dsp_sat_mul(rate_input, dt_bounded);
+        hal_i32 delta = dsp_mul_q8_sat(rate_dt, integ->ki_q8);
         hal_i32 next_accum = dsp_sat_add(integ->accum, delta);
         status = dsp_clamp(next_accum, integ->low_limit, integ->high_limit, &integ->accum);
         *accum_out = integ->accum;

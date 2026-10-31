@@ -1,5 +1,0 @@
-id = "REQ-CONTROL"
-type = "Requirement"
-status = "APPROVED"
-title = "PID and two-point hysteresis regulator stages enforce output bounds, anti-windup and derivative on measurement"
-links = ["US-1"]

@@ -1,0 +1,5 @@
+id = "REQ-MEDIAN3"
+type = "Requirement"
+status = "APPROVED"
+title = "Median-of-three filter stage rejects single-sample impulses and validates state"
+links = ["US-1"]

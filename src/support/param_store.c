@@ -1,31 +1,5 @@
 #include "support/param_store.h"
-
-static hal_u32 crc16_byte(hal_u32 crc, hal_u8 byte_in)
-{
-    hal_u8 bit;
-    hal_u32 next_crc = crc ^ ((hal_u32)byte_in << 8U);
-    for (bit = 0U; bit < 8U; bit++)
-    {
-        hal_u32 shifted = (next_crc << 1U) & 0xFFFFU;
-        next_crc = ((next_crc & 0x8000U) != 0U) ? (shifted ^ 0x1021U) : shifted;
-    }
-    return next_crc;
-}
-
-static hal_u32 compute_crc(const param_store *store)
-{
-    hal_u8 index;
-    hal_u32 crc = 0xFFFFU;
-    for (index = 0U; index < store->count; index++)
-    {
-        hal_u32 word = (hal_u32)store->settings[index];
-        crc = crc16_byte(crc, (hal_u8)(word & 0xFFU));
-        crc = crc16_byte(crc, (hal_u8)((word >> 8U) & 0xFFU));
-        crc = crc16_byte(crc, (hal_u8)((word >> 16U) & 0xFFU));
-        crc = crc16_byte(crc, (hal_u8)((word >> 24U) & 0xFFU));
-    }
-    return crc;
-}
+#include "support/crc16.h"
 
 static hal_bool is_valid_spec(const param_spec *specs, hal_u8 index)
 {
@@ -55,9 +29,11 @@ static hal_u8 find_slot(const param_store *store, hal_u8 id)
 static hal_status check_store_crc(const param_store *store)
 {
     hal_status status = HAL_ERR_ARG;
-    if ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U))
+    if ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U) &&
+        (store->count <= PARAM_MAX_COUNT))
     {
-        status = (compute_crc(store) == store->crc) ? HAL_OK : HAL_ERR_CRC;
+        hal_u32 actual = crc16_ccitt_words(store->settings, store->count);
+        status = (actual == store->crc) ? HAL_OK : HAL_ERR_CRC;
     }
     return status;
 }
@@ -84,7 +60,7 @@ hal_status param_store_init(param_store *store, const param_spec *specs, hal_u8 
     {
         store->specs = specs;
         store->count = count;
-        store->crc = compute_crc(store);
+        store->crc = crc16_ccitt_words(store->settings, store->count);
     }
     return status;
 }
@@ -127,7 +103,7 @@ hal_status param_store_set(param_store *store, hal_u8 id, hal_i32 new_setting)
         else
         {
             store->settings[slot] = new_setting;
-            store->crc = compute_crc(store);
+            store->crc = crc16_ccitt_words(store->settings, store->count);
         }
     }
     return status;
@@ -136,14 +112,15 @@ hal_status param_store_set(param_store *store, hal_u8 id, hal_i32 new_setting)
 hal_status param_store_reset(param_store *store)
 {
     hal_status status = HAL_ERR_ARG;
-    if ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U))
+    if ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U) &&
+        (store->count <= PARAM_MAX_COUNT))
     {
         hal_u8 index;
         for (index = 0U; index < store->count; index++)
         {
             store->settings[index] = store->specs[index].default_setting;
         }
-        store->crc = compute_crc(store);
+        store->crc = crc16_ccitt_words(store->settings, store->count);
         status = HAL_OK;
     }
     return status;

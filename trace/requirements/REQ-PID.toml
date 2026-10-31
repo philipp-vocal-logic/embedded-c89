@@ -1,0 +1,5 @@
+id = "REQ-PID"
+type = "Requirement"
+status = "APPROVED"
+title = "Discrete Q8 PID regulator enforces output bounds, integral anti-windup and derivative on measurement without overflow"
+links = ["US-1"]

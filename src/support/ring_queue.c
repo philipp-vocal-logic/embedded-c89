@@ -1,4 +1,4 @@
-#include "support/containers.h"
+#include "support/ring_queue.h"
 
 static hal_bool is_queue_ready(const ring_queue *queue)
 {

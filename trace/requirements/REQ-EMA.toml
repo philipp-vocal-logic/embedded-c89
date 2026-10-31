@@ -1,0 +1,5 @@
+id = "REQ-EMA"
+type = "Requirement"
+status = "APPROVED"
+title = "Exponential moving average filter computes Q8 low-pass output without overflow and validates alpha"
+links = ["US-1"]
