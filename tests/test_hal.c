@@ -63,6 +63,7 @@ static void test_rejects_invalid_use(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_set(&bad_pin, HAL_TRUE));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_configure(0));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_set(0, HAL_TRUE));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_get(0, &active));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_get(&button_low, 0));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_set(&button_low, HAL_TRUE)); /* input */
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_set(&led_high, HAL_TRUE));   /* unconfigured */

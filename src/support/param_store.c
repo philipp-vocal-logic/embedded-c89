@@ -26,11 +26,18 @@ static hal_u8 find_slot(const param_store *store, hal_u8 id)
     return slot;
 }
 
+static hal_bool is_store_ready(const param_store *store)
+{
+    return ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U) &&
+            (store->count <= PARAM_MAX_COUNT))
+               ? HAL_TRUE
+               : HAL_FALSE;
+}
+
 static hal_status check_store_crc(const param_store *store)
 {
     hal_status status = HAL_ERR_ARG;
-    if ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U) &&
-        (store->count <= PARAM_MAX_COUNT))
+    if (is_store_ready(store) == HAL_TRUE)
     {
         hal_u32 actual = crc16_ccitt_words(store->settings, store->count);
         status = (actual == store->crc) ? HAL_OK : HAL_ERR_CRC;
@@ -112,8 +119,7 @@ hal_status param_store_set(param_store *store, hal_u8 id, hal_i32 new_setting)
 hal_status param_store_reset(param_store *store)
 {
     hal_status status = HAL_ERR_ARG;
-    if ((store != HAL_NULL) && (store->specs != HAL_NULL) && (store->count > 0U) &&
-        (store->count <= PARAM_MAX_COUNT))
+    if (is_store_ready(store) == HAL_TRUE)
     {
         hal_u8 index;
         for (index = 0U; index < store->count; index++)

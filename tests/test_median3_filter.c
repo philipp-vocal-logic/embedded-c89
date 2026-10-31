@@ -70,6 +70,8 @@ static void test_median3_filter_failure_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, median3_step(HAL_NULL, 10, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, median3_step(&uninit, 10, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, median3_step(&med, 10, HAL_NULL));
+    med.count = 3U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, median3_step(&med, 10, &untouched));
     TEST_ASSERT_EQUAL_INT32(19, untouched);
 }
 

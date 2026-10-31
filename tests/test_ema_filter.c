@@ -85,6 +85,9 @@ static void test_ema_filter_failure_cases(void)
 
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, ema_filter_init(&ema, 64U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_step(&ema, 100, HAL_NULL));
+    ema.alpha_q8 = 300U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_reset(&ema));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_step(&ema, 100, &untouched));
     TEST_ASSERT_EQUAL_INT32(44, untouched);
 }
 

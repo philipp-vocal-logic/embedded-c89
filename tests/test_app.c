@@ -58,15 +58,17 @@ static void test_heartbeat_counts_write_faults(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_heartbeat_init(0));
     app_heartbeat_run();
     TEST_ASSERT_EQUAL_UINT32(1U, app_heartbeat_errors());
+    fake_port_set_fault(LED_PIN, HAL_TRUE);
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, app_heartbeat_init(&led));
 }
 
 /* @trace("REQ-DEBOUNCE") */
 static void test_button_press_after_stable_samples(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_init(&button, &user_led));
-    sample_button(HAL_TRUE, APP_DEBOUNCE_SAMPLES);
+    sample_button(HAL_TRUE, (hal_u8)(APP_DEBOUNCE_SAMPLES + 1U));
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_TRUE);
-    sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
+    sample_button(HAL_FALSE, (hal_u8)(APP_DEBOUNCE_SAMPLES + 1U));
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
     TEST_ASSERT_EQUAL_UINT32(0U, app_button_errors());
 }
@@ -101,6 +103,9 @@ static void test_button_read_fault_keeps_led(void)
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
     sample_button(HAL_TRUE, (hal_u8)(APP_DEBOUNCE_SAMPLES - 1U));
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_TRUE);
+    fake_port_set_fault(USER_PIN, HAL_TRUE);
+    sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
+    TEST_ASSERT_EQUAL_UINT32(2U, app_button_errors());
 }
 
 /* @trace("REQ-DEBOUNCE") */

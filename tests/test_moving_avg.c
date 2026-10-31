@@ -43,11 +43,17 @@ static void test_moving_avg_edge_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, HAL_I32_MAX, &out));
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, out);
 
-    /* Mixed-sign truncation toward zero: (-5 + 2 + 2) / 3 = -1 / 3 = 0. */
+    /* Mixed-sign truncation toward zero: (-5 + 2 + 2) / 3 = 0 and (5 - 2 - 2) / 3 = 0. */
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_init(&avg, 3U));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, -5, &out));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, 2, &out));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, 2, &out));
+    TEST_ASSERT_EQUAL_INT32(0, out);
+
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_init(&avg, 3U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, 5, &out));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, -2, &out));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_step(&avg, -2, &out));
     TEST_ASSERT_EQUAL_INT32(0, out);
 }
 
@@ -95,6 +101,9 @@ static void test_moving_avg_failure_cases(void)
 
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_avg_init(&avg, 2U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_avg_step(&avg, 10, HAL_NULL));
+    avg.window = 99U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_avg_reset(&avg));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_avg_step(&avg, 10, &untouched));
     TEST_ASSERT_EQUAL_INT32(88, untouched);
 }
 

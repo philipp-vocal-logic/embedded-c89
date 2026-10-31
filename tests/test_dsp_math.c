@@ -52,6 +52,7 @@ static void test_dsp_math_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, dsp_sat_add(0, 0));
     TEST_ASSERT_EQUAL_INT32(0, dsp_sat_sub(0, 0));
     TEST_ASSERT_EQUAL_INT32(0, dsp_sat_mul(0, HAL_I32_MIN));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_sat_mul(HAL_I32_MAX, 0));
     TEST_ASSERT_EQUAL_INT32(0, dsp_abs_sat(0));
     TEST_ASSERT_EQUAL_INT32(0, dsp_mul_q8_sat(HAL_I32_MAX, 0));
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, dsp_mul_q8_sat(HAL_I32_MIN, 256));
@@ -94,6 +95,7 @@ static void test_dsp_math_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, dsp_sat_mul(HAL_I32_MAX, -2));
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, dsp_abs_sat(HAL_I32_MIN));
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, dsp_mul_q8_sat(HAL_I32_MIN, -256));
+    TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, dsp_mul_q8_sat(HAL_I32_MAX, 257));
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, dsp_mul_q8_sat(HAL_I32_MAX, 512));
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, dsp_mul_q8_sat(HAL_I32_MIN, 512));
 

@@ -22,6 +22,7 @@ static void test_lifo_stack_good_cases(void)
     TEST_ASSERT_EQUAL_UINT8(0U, lifo_stack_count(&stack));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, lifo_stack_push(&stack, 100));
+    TEST_ASSERT_TRUE(lifo_stack_is_empty(&stack) == HAL_FALSE);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, lifo_stack_push(&stack, 200));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, lifo_stack_push(&stack, 300));
     TEST_ASSERT_EQUAL_UINT8(3U, lifo_stack_count(&stack));
@@ -105,6 +106,8 @@ static void test_lifo_stack_failure_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_FULL, lifo_stack_push(&stack, 13));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, lifo_stack_pop(&stack, HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, lifo_stack_peek(&stack, HAL_NULL));
+    stack.capacity = 99U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, lifo_stack_push(&stack, 1));
     TEST_ASSERT_EQUAL_INT32(33, untouched);
 }
 

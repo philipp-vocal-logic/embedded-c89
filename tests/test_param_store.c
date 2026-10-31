@@ -83,7 +83,8 @@ static void test_param_store_worst_cases(void)
 static void test_param_store_failure_cases(void)
 {
     static const param_spec dup_specs[2] = {{1U, 0, 10, 5}, {1U, 0, 10, 5}};
-    static const param_spec bad_def[1] = {{1U, 0, 10, 20}};
+    static const param_spec low_def[1] = {{1U, 0, 10, -5}};
+    static const param_spec high_def[1] = {{1U, 0, 10, 20}};
     hal_i32 untouched = 91;
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_init(HAL_NULL, valid_specs, 2U));
@@ -92,10 +93,17 @@ static void test_param_store_failure_cases(void)
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG, param_store_init(&store, valid_specs, (hal_u8)(PARAM_MAX_COUNT + 1U)));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_init(&store, dup_specs, 2U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_init(&store, bad_def, 1U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_init(&store, low_def, 1U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_init(&store, high_def, 1U));
 
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_verify(HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_verify(&store));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_reset(&store));
+    store.specs = valid_specs;
+    store.count = 0U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_verify(&store));
+    store.count = 99U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_verify(&store));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, param_store_init(&store, valid_specs, 2U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, param_store_get(&store, 1U, HAL_NULL));

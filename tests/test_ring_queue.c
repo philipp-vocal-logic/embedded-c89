@@ -22,6 +22,7 @@ static void test_ring_queue_good_cases(void)
     TEST_ASSERT_TRUE(ring_queue_is_full(&queue) == HAL_FALSE);
 
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, ring_queue_push(&queue, 10));
+    TEST_ASSERT_TRUE(ring_queue_is_empty(&queue) == HAL_FALSE);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, ring_queue_push(&queue, 20));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, ring_queue_push(&queue, 30));
     TEST_ASSERT_EQUAL_UINT8(3U, ring_queue_count(&queue));
@@ -117,6 +118,8 @@ static void test_ring_queue_failure_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_FULL, ring_queue_push(&queue, 10));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_pop(&queue, HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_peek(&queue, HAL_NULL));
+    queue.capacity = 99U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_push(&queue, 1));
     TEST_ASSERT_EQUAL_INT32(55, untouched);
 }
 
