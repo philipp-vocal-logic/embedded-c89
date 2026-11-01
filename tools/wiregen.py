@@ -110,7 +110,11 @@ def _section_violations(raw: dict, section: str, limit: int) -> list[str]:
     if not all(isinstance(entry, dict) for entry in entries):
         return [f"{section}: every entry must be a table"]
     check = _signal_violations if section == "signals" else _task_violations
-    found = [msg for i, e in enumerate(entries) for msg in check(f"{section}[{i}]", e)]
+    found = [
+        message
+        for index, entry in enumerate(entries)
+        for message in check(f"{section}[{index}]", entry)
+    ]
     found += _duplicate_violations(section, "name", entries)
     if section == "signals":
         found += _duplicate_violations(section, "pin", entries)
@@ -175,10 +179,10 @@ def render(board: Board, board_path: str) -> dict[str, str]:
 
 def _drift(root: Path, outputs: dict[str, str]) -> list[str]:
     found = []
-    for rel_path, text in outputs.items():
-        target = root / rel_path
+    for relative_path, text in outputs.items():
+        target = root / relative_path
         if not target.is_file() or target.read_text(encoding="utf-8") != text:
-            found.append(f"{rel_path}: out of date, run 'make gen'")
+            found.append(f"{relative_path}: out of date, run 'make gen'")
     return found
 
 
@@ -199,9 +203,9 @@ def main(argv: list[str] | None = None) -> int:
         outputs = render(to_board(raw), args.board)
         found = _drift(root, outputs) if args.check else []
         if not args.check:
-            for rel_path, text in outputs.items():
-                (root / rel_path).parent.mkdir(parents=True, exist_ok=True)
-                (root / rel_path).write_text(text, encoding="utf-8")
+            for relative_path, text in outputs.items():
+                (root / relative_path).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative_path).write_text(text, encoding="utf-8")
     for line in found:
         print(line)
     return 1 if found else 0

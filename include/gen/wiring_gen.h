@@ -10,7 +10,7 @@
 
 extern const hal_signal WIRING_LED_STATUS;
 extern const hal_signal WIRING_LED_USER;
-extern const hal_signal WIRING_BTN_USER;
+extern const hal_signal WIRING_BUTTON_USER;
 extern const hal_signal *const WIRING_SIGNALS[WIRING_SIGNAL_COUNT];
 extern const sched_task WIRING_TASKS[WIRING_TASK_COUNT];
 

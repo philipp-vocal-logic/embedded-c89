@@ -73,15 +73,15 @@ static void test_ring_queue_worst_cases(void)
     hal_u8 cycle;
     hal_i32 out = 0;
 
-    /* Full RING_QUEUE_MAX_CAP fill, drain and multi-cycle wrap with extreme values. */
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, ring_queue_init(&queue, RING_QUEUE_MAX_CAP));
-    for (cycle = 0U; cycle < RING_QUEUE_MAX_CAP; cycle++)
+    /* Full RING_QUEUE_MAX_CAPACITY fill, drain and multi-cycle wrap with extreme values. */
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, ring_queue_init(&queue, RING_QUEUE_MAX_CAPACITY));
+    for (cycle = 0U; cycle < RING_QUEUE_MAX_CAPACITY; cycle++)
     {
         hal_i32 sample = ((cycle & 1U) == 0U) ? HAL_I32_MIN : HAL_I32_MAX;
         TEST_ASSERT_EQUAL_STATUS(HAL_OK, ring_queue_push(&queue, sample));
     }
     TEST_ASSERT_TRUE(ring_queue_is_full(&queue) == HAL_TRUE);
-    TEST_ASSERT_EQUAL_UINT8(RING_QUEUE_MAX_CAP, ring_queue_count(&queue));
+    TEST_ASSERT_EQUAL_UINT8(RING_QUEUE_MAX_CAPACITY, ring_queue_count(&queue));
 
     for (cycle = 0U; cycle < 64U; cycle++)
     {
@@ -99,8 +99,8 @@ static void test_ring_queue_failure_cases(void)
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_init(HAL_NULL, 4U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_init(&queue, 0U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG,
-                             ring_queue_init(&queue, (hal_u8)(RING_QUEUE_MAX_CAP + 1U)));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, ring_queue_init(&queue, (hal_u8)(RING_QUEUE_MAX_CAPACITY + 1U)));
 
     /* Operations on unconfigured queue fail with HAL_ERR_ARG. */
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_push(&queue, 1));

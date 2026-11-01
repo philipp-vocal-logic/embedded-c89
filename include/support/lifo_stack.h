@@ -4,11 +4,11 @@
 
 #include "hal/hal_types.h"
 
-#define LIFO_STACK_MAX_CAP 16U
+#define LIFO_STACK_MAX_CAPACITY 16U
 
 typedef struct
 {
-    hal_i32 slots[LIFO_STACK_MAX_CAP];
+    hal_i32 slots[LIFO_STACK_MAX_CAPACITY];
     hal_u8 capacity;
     hal_u8 top;
 } lifo_stack;

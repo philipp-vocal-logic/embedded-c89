@@ -15,7 +15,7 @@ dir = "out"
 active = "high"
 
 [[signals]]
-name = "BTN_USER"     # push button to GND
+name = "BUTTON_USER"  # push button to GND
 pin = 15
 dir = "in"
 active = "low"

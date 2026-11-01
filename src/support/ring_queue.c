@@ -3,7 +3,7 @@
 static hal_bool is_queue_ready(const ring_queue *queue)
 {
     return ((queue != HAL_NULL) && (queue->capacity > 0U) &&
-            (queue->capacity <= RING_QUEUE_MAX_CAP))
+            (queue->capacity <= RING_QUEUE_MAX_CAPACITY))
                ? HAL_TRUE
                : HAL_FALSE;
 }
@@ -14,7 +14,7 @@ hal_status ring_queue_init(ring_queue *queue, hal_u8 capacity)
     if (queue != HAL_NULL)
     {
         queue->capacity = 0U;
-        if ((capacity > 0U) && (capacity <= RING_QUEUE_MAX_CAP))
+        if ((capacity > 0U) && (capacity <= RING_QUEUE_MAX_CAPACITY))
         {
             queue->capacity = capacity;
             queue->head = 0U;

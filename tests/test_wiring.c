@@ -20,7 +20,7 @@ static void test_init_configures_every_signal(void)
     {
         TEST_ASSERT_TRUE(fake_port_is_configured(WIRING_SIGNALS[index]->pin) == HAL_TRUE);
     }
-    TEST_ASSERT_TRUE(fake_port_pull(WIRING_BTN_USER.pin) == HAL_PULL_UP);
+    TEST_ASSERT_TRUE(fake_port_pull(WIRING_BUTTON_USER.pin) == HAL_PULL_UP);
 }
 
 /* @trace("REQ-WIRING") */

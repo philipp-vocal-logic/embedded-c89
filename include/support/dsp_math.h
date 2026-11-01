@@ -4,11 +4,11 @@
 
 #include "hal/hal_types.h"
 
-hal_i32 dsp_sat_add(hal_i32 left_op, hal_i32 right_op);
-hal_i32 dsp_sat_sub(hal_i32 left_op, hal_i32 right_op);
-hal_i32 dsp_sat_mul(hal_i32 left_op, hal_i32 right_op);
-hal_i32 dsp_abs_sat(hal_i32 sample);
-hal_i32 dsp_mul_q8_sat(hal_i32 sample, hal_i32 gain_q8);
+hal_i32 dsp_saturating_add(hal_i32 left_operand, hal_i32 right_operand);
+hal_i32 dsp_saturating_subtract(hal_i32 left_operand, hal_i32 right_operand);
+hal_i32 dsp_saturating_multiply(hal_i32 left_operand, hal_i32 right_operand);
+hal_i32 dsp_saturating_absolute(hal_i32 sample);
+hal_i32 dsp_saturating_multiply_q8(hal_i32 sample, hal_i32 gain_q8);
 
 hal_status dsp_clamp(
     hal_i32 sample,
@@ -24,10 +24,10 @@ hal_status dsp_slew_limit(
     hal_i32 max_step,
     hal_i32 *next_out);
 
-hal_status dsp_lerp_q8(
-    hal_i32 start_pt,
-    hal_i32 end_pt,
-    hal_i32 frac_q8,
-    hal_i32 *interp_out);
+hal_status dsp_linear_interpolate_q8(
+    hal_i32 start_point,
+    hal_i32 end_point,
+    hal_i32 fraction_q8,
+    hal_i32 *interpolated_out);
 
 #endif /* DSP_MATH_H */

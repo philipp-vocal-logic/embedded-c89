@@ -3,7 +3,7 @@
 static hal_bool is_stack_ready(const lifo_stack *stack)
 {
     return ((stack != HAL_NULL) && (stack->capacity > 0U) &&
-            (stack->capacity <= LIFO_STACK_MAX_CAP))
+            (stack->capacity <= LIFO_STACK_MAX_CAPACITY))
                ? HAL_TRUE
                : HAL_FALSE;
 }
@@ -14,7 +14,7 @@ hal_status lifo_stack_init(lifo_stack *stack, hal_u8 capacity)
     if (stack != HAL_NULL)
     {
         stack->capacity = 0U;
-        if ((capacity > 0U) && (capacity <= LIFO_STACK_MAX_CAP))
+        if ((capacity > 0U) && (capacity <= LIFO_STACK_MAX_CAPACITY))
         {
             stack->capacity = capacity;
             stack->top = 0U;

@@ -6,7 +6,7 @@
 
 typedef struct
 {
-    hal_i32 prev_two[2];
+    hal_i32 previous_two[2];
     hal_u8 count;
     hal_bool configured;
 } median3_filter;

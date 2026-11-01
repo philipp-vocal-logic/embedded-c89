@@ -4,11 +4,11 @@
 
 #include "hal/hal_types.h"
 
-#define RING_QUEUE_MAX_CAP 16U
+#define RING_QUEUE_MAX_CAPACITY 16U
 
 typedef struct
 {
-    hal_i32 slots[RING_QUEUE_MAX_CAP];
+    hal_i32 slots[RING_QUEUE_MAX_CAPACITY];
     hal_u8 capacity;
     hal_u8 head;
     hal_u8 tail;
