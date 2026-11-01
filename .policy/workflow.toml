@@ -93,7 +93,11 @@ checks = [
     "make -s test-all",
     "make -s coverage",
     "make -s cross",
+    "uv run ruff check .",
+    "uv run ruff format --check .",
     "uv run glossary --config glossary.toml",
+    "uv run symbol --config symbols.toml",
+    "uv run architecture --config arch.toml",
     "uv run trace-check traceability.toml",
 ]
 prompt = "Review diff against {target}; set status = 'APPROVED' in trace/."

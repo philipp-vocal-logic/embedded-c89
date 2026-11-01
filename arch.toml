@@ -20,6 +20,11 @@ forbid = ['#\s*include\s+"(sched|wiring|gen|port)/']
 fix = "app is pure logic on hal_signal; signals are injected by main, never looked up from wiring or ports."
 
 [[rules]]
+files = ["include/wiring/*.h", "src/wiring/*.c", "include/gen/*.h", "src/gen/*.c"]
+forbid = ['#\s*include\s+"(port|support)/']
+fix = "wiring and gen bind signals and tasks to hal, sched and app without depending on port or support."
+
+[[rules]]
 files = ["include/port/*.h", "src/port/host/*.c", "src/port/rp2040/*.c", "src/port/rp2040/*.h"]
 forbid = ['#\s*include\s+"(app|sched|support|wiring|gen)/']
 fix = "Ports only implement the HAL interface and must not depend on higher layers."

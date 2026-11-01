@@ -18,13 +18,15 @@ CROSS_FLAGS := $(WARN) -Iinclude -mcpu=cortex-m0plus -mthumb -Os -ffreestanding 
 CROSS_LDFLAGS := -nostdlib -T src/port/rp2040/rp2040.ld -Wl,--gc-sections -lgcc
 
 SUPPORT_SRC := $(sort $(wildcard src/support/*.c))
-COV_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
-           src/app/app_button.c src/wiring/wiring.c $(SUPPORT_SRC)
-CORE_SRC := $(COV_SRC) src/gen/wiring_gen.c
+LOGIC_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
+             src/app/app_button.c src/wiring/wiring.c $(SUPPORT_SRC)
+CORE_SRC := $(LOGIC_SRC) src/gen/wiring_gen.c
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
+COV_SRC := $(LOGIC_SRC) src/port/host/fake_port.c
 TARGET_SRC := $(CORE_SRC) src/main.c src/port/rp2040/rp2040_port.c src/port/rp2040/startup.c
-TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(wildcard tests/test_*.c))
-COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/%,$(wildcard tests/test_*.c))
+TEST_SRC := $(sort $(wildcard tests/test_*.c))
+TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
+COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/%,$(TEST_SRC))
 
 .PHONY: all check gen gen-check test coverage test-all lint cross clean
 
@@ -59,9 +61,10 @@ coverage: $(COV_TESTS)
 		-- $(abspath $(COV_SRC)) | tee $(COV_DIR)/report.txt
 	@awk '/^TOTAL/ { if ($$3 != 0 || $$6 != 0 || $$9 != 0 || $$12 != 0 || $$15 != 0) exit 1 }' $(COV_DIR)/report.txt
 
-CPPCHECK := cppcheck --quiet --error-exitcode=1 --std=c89 --addon=misra \
-            --enable=warning,style,performance,portability --suppressions-list=.cppcheck-suppressions \
-            -Iinclude -Isrc/port/rp2040
+CPPCHECK_BASE := cppcheck --quiet --error-exitcode=1 --std=c89 \
+                 --enable=warning,style,performance,portability \
+                 --suppressions-list=.cppcheck-suppressions -Iinclude
+CPPCHECK := $(CPPCHECK_BASE) --addon=misra -Isrc/port/rp2040
 
 # Host and target ports define the same HAL symbols, so they are analysed separately.
 # C tests plus generator tests: the red-test stage expects this to fail.
@@ -71,7 +74,10 @@ test-all: test
 lint:
 	$(CPPCHECK) $(HOST_SRC)
 	$(CPPCHECK) $(TARGET_SRC)
+	$(CPPCHECK_BASE) -Itests $(TEST_SRC)
 	clang-tidy --quiet $(HOST_SRC) -- -std=c89 -Iinclude
+	clang-tidy --quiet $(TARGET_SRC) -- -std=c89 -target armv6m-none-eabi -Iinclude -Isrc/port/rp2040
+	clang-tidy --quiet $(TEST_SRC) -- -std=c89 -Iinclude -Itests
 
 cross: $(BUILD)/firmware.elf
 
