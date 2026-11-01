@@ -12,11 +12,11 @@ main ──> wiring (generated) ──> app ──> hal <── port/host   (fak
 
 | Layer | Path | Responsibility |
 |---|---|---|
-| hal | `include/hal`, `src/hal` | `hal_gpio` (pin I/O), `hal_tick` (wrapping ms), `hal_signal` (active-level mapping) |
-| support | `include/support`, `src/support` | Single-concern deterministic C89 building blocks: Q8/saturating `dsp_math`, `ring_queue`, `lifo_stack`, digital `filter` stages (`ema_filter`, `moving_avg`, `median3_filter`), anti-windup `integrator`, `crc16`, `param_store` and `regulator` stages (`pid_regulator`, `hysteresis_reg`) |
+| hal | `include/hal`, `src/hal` | `hal_gpio` (pin I/O), `hal_tick` (wrapping ms), `hal_signal` (active-level mapping), scaled SI constants (`HAL_MS_PER_SECOND`, `HAL_US_PER_MS`) |
+| support | `include/support`, `src/support` | Single-concern deterministic C89 building blocks: Q8/saturating `dsp_math`, `ring_queue`, `lifo_stack`, digital `filter` stages (`ema_filter`, `moving_average`, `median3_filter`), anti-windup `integrator`, `crc16`, `parameter_store` and `regulator` stages (`pid_regulator`, `hysteresis_regulator`) |
 | port | `src/port/host`, `src/port/rp2040` | Link-time HAL implementations: host fake with fault injection, RP2040 SIO/IO_BANK0/PADS/TIMER registers |
-| app | `include/app`, `src/app` | `heartbeat` (toggle LED) and `button` (debounce, mirror to LED); signals injected by `main` |
-| sched | `include/sched`, `src/sched` | Static cooperative scheduler: constant task table, period/offset, wrap-safe, overrun counter |
+| app | `include/app`, `src/app` | `heartbeat` (toggle LED) and `button` (millisecond-derived debounce, mirror to LED); signals injected by `main` |
+| sched | `include/sched`, `src/sched` | Static cooperative scheduler: constant task table, millisecond period/offset, wrap-safe, overrun counter |
 | wiring | `board/wiring.toml` → `include/gen`, `src/gen` | Generated signal and task tables, `wiring_init()` |
 
 Layering and the embedded subset (no heap, stdio, floating point, `goto`) are enforced by `arch.toml`; MISRA C:2012 via `cppcheck --addon=misra` with documented deviations in `.cppcheck-suppressions`.
@@ -27,13 +27,13 @@ Layering and the embedded subset (no heap, stdio, floating point, `goto`) are en
 - **`ring_queue`**: Fixed-capacity static FIFO circular queue with wrap-around and explicit `HAL_ERR_FULL` / `HAL_ERR_EMPTY` reporting.
 - **`lifo_stack`**: Fixed-capacity static LIFO stack with explicit `HAL_ERR_FULL` / `HAL_ERR_EMPTY` reporting.
 - **`ema_filter`**: First-order Q8 exponential moving average low-pass digital filter.
-- **`moving_avg`**: Bounded circular windowed moving average digital filter with overflow-free quotient/remainder averaging and zero saturation drift.
+- **`moving_average`**: Bounded circular windowed moving average digital filter with overflow-free quotient/remainder averaging and zero saturation drift.
 - **`median3_filter`**: Median-of-three digital filter stage for single-sample impulse rejection.
-- **`integrator`**: Clamped discrete-time Q8 integrator (`integrator_state`) with anti-windup saturation limits.
+- **`integrator`**: Clamped discrete-time Q8 integrator (`integrator_state`) over a millisecond time step (`dt_ms`, scaled by `HAL_MS_PER_SECOND`) with anti-windup saturation limits.
 - **`crc16`**: Deterministic CRC-16-CCITT (`0x1021` polynomial, `0xFFFF` seed) over bytes and 32-bit word arrays.
-- **`param_store`**: Bounded static parameter table with range checking, duplicate ID rejection and CRC-16-CCITT integrity verification (`HAL_ERR_CRC`).
-- **`pid_regulator`**: Q8 discrete PID controller with clamped integral anti-windup and derivative on measurement.
-- **`hysteresis_reg`**: Two-point bang-bang hysteresis switching regulator with dead-zone state retention.
+- **`parameter_store`**: Bounded static parameter table with range checking, duplicate ID rejection and CRC-16-CCITT integrity verification (`HAL_ERR_CRC`).
+- **`pid_regulator`**: Q8 discrete PID controller over a millisecond time step (`dt_ms`, scaled by `HAL_MS_PER_SECOND`) with clamped integral anti-windup and derivative on measurement.
+- **`hysteresis_regulator`**: Two-point bang-bang hysteresis switching regulator with dead-zone state retention.
 
 ## Wiring generation
 
