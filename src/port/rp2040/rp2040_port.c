@@ -1,8 +1,6 @@
 #include "hal/hal_gpio.h"
 #include "hal/hal_tick.h"
-#include "rp2040_regs.h"
-
-#define RP2040_US_PER_MS 1000U
+#include "rp2040_registers.h"
 
 static hal_u32 tick_last_us = 0U;
 static hal_u32 tick_rest_us = 0U;
@@ -10,10 +8,11 @@ static hal_u32 tick_ms = 0U;
 
 static void release_reset(hal_u32 mask)
 {
-    RP2040_REG(RP2040_RESETS_RESET + RP2040_CLR_ALIAS) = mask;
-    while ((RP2040_REG(RP2040_RESETS_DONE) & mask) != mask)
+    hal_u32 timeout = RP2040_RESET_TIMEOUT;
+    RP2040_REGISTER(RP2040_RESETS_RESET + RP2040_CLEAR_ALIAS) = mask;
+    while (((RP2040_REGISTER(RP2040_RESETS_DONE) & mask) != mask) && (timeout > 0U))
     {
-        /* Wait until the peripheral is out of reset. */
+        timeout--;
     }
 }
 
@@ -52,16 +51,16 @@ hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
     {
         const hal_u32 mask = pin_mask(pin);
         release_reset(RP2040_RESET_IO_BANK0 | RP2040_RESET_PADS_BANK0);
-        RP2040_REG(RP2040_PAD(pin)) = pad_bits(dir, pull);
-        RP2040_REG(RP2040_GPIO_CTRL(pin)) = RP2040_FUNCSEL_SIO;
+        RP2040_REGISTER(RP2040_PAD(pin)) = pad_bits(dir, pull);
+        RP2040_REGISTER(RP2040_GPIO_CONTROL(pin)) = RP2040_FUNCSEL_SIO;
         if (dir == HAL_DIR_OUT)
         {
-            RP2040_REG(RP2040_SIO_GPIO_OUT_CLR) = mask;
-            RP2040_REG(RP2040_SIO_GPIO_OE_SET) = mask;
+            RP2040_REGISTER(RP2040_SIO_GPIO_OUT_CLEAR) = mask;
+            RP2040_REGISTER(RP2040_SIO_GPIO_OE_SET) = mask;
         }
         else
         {
-            RP2040_REG(RP2040_SIO_GPIO_OE_CLR) = mask;
+            RP2040_REGISTER(RP2040_SIO_GPIO_OE_CLEAR) = mask;
         }
         status = HAL_OK;
     }
@@ -75,11 +74,11 @@ hal_status hal_gpio_write(hal_u8 pin, hal_bool high)
     {
         if (high == HAL_FALSE)
         {
-            RP2040_REG(RP2040_SIO_GPIO_OUT_CLR) = pin_mask(pin);
+            RP2040_REGISTER(RP2040_SIO_GPIO_OUT_CLEAR) = pin_mask(pin);
         }
         else
         {
-            RP2040_REG(RP2040_SIO_GPIO_OUT_SET) = pin_mask(pin);
+            RP2040_REGISTER(RP2040_SIO_GPIO_OUT_SET) = pin_mask(pin);
         }
         status = HAL_OK;
     }
@@ -95,7 +94,8 @@ hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
     }
     else if (pin < HAL_GPIO_PIN_COUNT)
     {
-        *high = ((RP2040_REG(RP2040_SIO_GPIO_IN) & (pin_mask(pin))) != 0U) ? HAL_TRUE : HAL_FALSE;
+        *high = ((RP2040_REGISTER(RP2040_SIO_GPIO_IN) & (pin_mask(pin))) != 0U) ? HAL_TRUE
+                                                                                : HAL_FALSE;
         status = HAL_OK;
     }
     else
@@ -107,9 +107,10 @@ hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
 
 void hal_tick_init(void)
 {
-    RP2040_REG(RP2040_WATCHDOG_TICK) = RP2040_WATCHDOG_TICK_ENABLE | RP2040_CLK_REF_MHZ;
+    RP2040_REGISTER(RP2040_WATCHDOG_TICK) =
+        RP2040_WATCHDOG_TICK_ENABLE | RP2040_CLOCK_REFERENCE_MHZ;
     release_reset(RP2040_RESET_TIMER);
-    tick_last_us = RP2040_REG(RP2040_TIMER_RAWL);
+    tick_last_us = RP2040_REGISTER(RP2040_TIMER_RAWL);
     tick_rest_us = 0U;
     tick_ms = 0U;
 }
@@ -118,10 +119,10 @@ void hal_tick_init(void)
  * Must be called at least once per ~71 minutes (true for any polling loop). */
 hal_u32 hal_tick_now_ms(void)
 {
-    hal_u32 now_us = RP2040_REG(RP2040_TIMER_RAWL);
+    hal_u32 now_us = RP2040_REGISTER(RP2040_TIMER_RAWL);
     tick_rest_us += now_us - tick_last_us;
     tick_last_us = now_us;
-    tick_ms += tick_rest_us / RP2040_US_PER_MS;
-    tick_rest_us %= RP2040_US_PER_MS;
+    tick_ms += tick_rest_us / HAL_US_PER_MS;
+    tick_rest_us %= HAL_US_PER_MS;
     return tick_ms;
 }

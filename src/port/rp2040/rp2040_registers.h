@@ -1,13 +1,14 @@
 /* RP2040 register map: only the registers used by this port. */
-#ifndef RP2040_REGS_H
-#define RP2040_REGS_H
+#ifndef RP2040_REGISTERS_H
+#define RP2040_REGISTERS_H
 
 #include "hal/hal_types.h"
 
-#define RP2040_REG(addr) (*(volatile hal_u32 *)(addr))
+#define RP2040_REGISTER(address) (*(volatile hal_u32 *)(address))
 
 /* Atomic clear alias (datasheet 2.1.2). */
-#define RP2040_CLR_ALIAS 0x3000U
+#define RP2040_CLEAR_ALIAS 0x3000U
+#define RP2040_RESET_TIMEOUT 100000U
 
 #define RP2040_RESETS_BASE 0x4000C000U
 #define RP2040_RESETS_RESET (RP2040_RESETS_BASE + 0x00U)
@@ -17,7 +18,7 @@
 #define RP2040_RESET_TIMER 0x00200000U
 
 #define RP2040_IO_BANK0_BASE 0x40014000U
-#define RP2040_GPIO_CTRL(pin) (RP2040_IO_BANK0_BASE + 0x04U + (8U * (hal_u32)(pin)))
+#define RP2040_GPIO_CONTROL(pin) (RP2040_IO_BANK0_BASE + 0x04U + (8U * (hal_u32)(pin)))
 #define RP2040_FUNCSEL_SIO 5U
 
 #define RP2040_PADS_BANK0_BASE 0x4001C000U
@@ -30,9 +31,9 @@
 #define RP2040_SIO_BASE 0xD0000000U
 #define RP2040_SIO_GPIO_IN (RP2040_SIO_BASE + 0x004U)
 #define RP2040_SIO_GPIO_OUT_SET (RP2040_SIO_BASE + 0x014U)
-#define RP2040_SIO_GPIO_OUT_CLR (RP2040_SIO_BASE + 0x018U)
+#define RP2040_SIO_GPIO_OUT_CLEAR (RP2040_SIO_BASE + 0x018U)
 #define RP2040_SIO_GPIO_OE_SET (RP2040_SIO_BASE + 0x024U)
-#define RP2040_SIO_GPIO_OE_CLR (RP2040_SIO_BASE + 0x028U)
+#define RP2040_SIO_GPIO_OE_CLEAR (RP2040_SIO_BASE + 0x028U)
 
 #define RP2040_TIMER_BASE 0x40054000U
 #define RP2040_TIMER_RAWL (RP2040_TIMER_BASE + 0x28U)
@@ -40,7 +41,7 @@
 #define RP2040_WATCHDOG_BASE 0x40058000U
 #define RP2040_WATCHDOG_TICK (RP2040_WATCHDOG_BASE + 0x2CU)
 #define RP2040_WATCHDOG_TICK_ENABLE 0x00000200U
-/* Assumes clk_ref = 12 MHz XOSC; clock bring-up is outside this scaffold. */
-#define RP2040_CLK_REF_MHZ 12U
+/* Assumes clock reference = 12 MHz XOSC; clock bring-up is outside this scaffold. */
+#define RP2040_CLOCK_REFERENCE_MHZ 12U
 
-#endif /* RP2040_REGS_H */
+#endif /* RP2040_REGISTERS_H */

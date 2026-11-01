@@ -1,4 +1,5 @@
 #include "hal/hal_signal.h"
+#include "hal/hal_tick.h"
 #include "min_test.h"
 #include "port/fake_port.h"
 
@@ -61,23 +62,38 @@ static void test_rejects_invalid_use(void)
     hal_bool active = HAL_TRUE;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_configure(&bad_pin));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_set(&bad_pin, HAL_TRUE));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_configure(0));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_set(0, HAL_TRUE));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_get(0, &active));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_get(&button_low, 0));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_configure(HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_set(HAL_NULL, HAL_TRUE));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_get(HAL_NULL, &active));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_get(&button_low, HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_signal_set(&button_low, HAL_TRUE)); /* input */
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_set(&led_high, HAL_TRUE));   /* unconfigured */
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_get(&button_low, &active));  /* unconfigured */
-    TEST_ASSERT_TRUE(active == HAL_TRUE);                                         /* untouched */
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hal_gpio_read(3U, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_gpio_read(HAL_GPIO_PIN_COUNT, &active));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, hal_signal_configure(&button_low));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_gpio_write(button_low.pin, HAL_TRUE));
+    TEST_ASSERT_TRUE(active == HAL_TRUE); /* untouched */
 }
 
 /* @trace("REQ-HAL") */
-static void test_faulty_pin_reports_error(void)
+static void test_faulty_pin_and_tick_port(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, hal_signal_configure(&led_high));
     fake_port_set_fault(3U, HAL_TRUE);
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_set(&led_high, HAL_TRUE));
     TEST_ASSERT_TRUE(fake_port_output(3U) == HAL_FALSE);
+
+    fake_port_set_input(HAL_GPIO_PIN_COUNT, HAL_TRUE);
+    fake_port_set_fault(HAL_GPIO_PIN_COUNT, HAL_TRUE);
+    TEST_ASSERT_TRUE(fake_port_output(HAL_GPIO_PIN_COUNT) == HAL_FALSE);
+    TEST_ASSERT_TRUE(fake_port_is_configured(HAL_GPIO_PIN_COUNT) == HAL_FALSE);
+    TEST_ASSERT_TRUE(fake_port_pull(HAL_GPIO_PIN_COUNT) == HAL_PULL_NONE);
+
+    fake_port_set_tick(42U);
+    TEST_ASSERT_EQUAL_UINT32(42U, hal_tick_now_ms());
+    hal_tick_init();
+    TEST_ASSERT_EQUAL_UINT32(0U, hal_tick_now_ms());
 }
 
 int main(void)
@@ -87,6 +103,6 @@ int main(void)
     RUN_TEST(test_get_inverts_active_low_input);
     RUN_TEST(test_all_pins_roundtrip);
     RUN_TEST(test_rejects_invalid_use);
-    RUN_TEST(test_faulty_pin_reports_error);
+    RUN_TEST(test_faulty_pin_and_tick_port);
     return UNITY_END();
 }

@@ -96,12 +96,12 @@ static void test_init_rejects_invalid_tables(void)
 {
     static const sched_task zero_period[1] = {{0U, 0U, &task_a}};
     static const sched_task late_offset[1] = {{10U, 10U, &task_a}};
-    static const sched_task no_run[1] = {{10U, 0U, 0}};
+    static const sched_task no_run[1] = {{10U, 0U, HAL_NULL}};
     static const sched_task ok[1] = {{10U, 0U, &task_a}};
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(zero_period, 1U, 0U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(late_offset, 1U, 0U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(no_run, 1U, 0U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(0, 1U, 0U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(HAL_NULL, 1U, 0U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(ok, 0U, 0U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, sched_init(ok, (hal_u8)(SCHED_MAX_TASKS + 1U), 0U));
 }

@@ -67,12 +67,12 @@ void tearDown(void);
 #define TEST_ASSERT_EQUAL_INT32(expected, actual)                                        \
     do                                                                                   \
     {                                                                                    \
-        hal_i32 exp_i32 = (expected);                                                    \
-        hal_i32 act_i32 = (actual);                                                      \
-        if (exp_i32 != act_i32)                                                          \
+        hal_i32 expected_i32 = (expected);                                               \
+        hal_i32 actual_i32 = (actual);                                                   \
+        if (expected_i32 != actual_i32)                                                  \
         {                                                                                \
             (void)printf("%s:%d: FAIL: Expected %d Was %d\n",                            \
-                         __FILE__, __LINE__, (int)exp_i32, (int)act_i32);                \
+                         __FILE__, __LINE__, (int)expected_i32, (int)actual_i32);        \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
         }                                                                                \
@@ -81,13 +81,13 @@ void tearDown(void);
 #define TEST_ASSERT_EQUAL_UINT32(expected, actual)                                       \
     do                                                                                   \
     {                                                                                    \
-        hal_u32 exp_u32 = (expected);                                                    \
-        hal_u32 act_u32 = (actual);                                                      \
-        if (exp_u32 != act_u32)                                                          \
+        hal_u32 expected_u32 = (expected);                                               \
+        hal_u32 actual_u32 = (actual);                                                   \
+        if (expected_u32 != actual_u32)                                                  \
         {                                                                                \
             (void)printf("%s:%d: FAIL: Expected %uU Was %uU\n",                          \
-                         __FILE__, __LINE__, (unsigned int)exp_u32,                      \
-                         (unsigned int)act_u32);                                         \
+                         __FILE__, __LINE__, (unsigned int)expected_u32,                 \
+                         (unsigned int)actual_u32);                                      \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
         }                                                                                \
@@ -96,13 +96,13 @@ void tearDown(void);
 #define TEST_ASSERT_EQUAL_UINT8(expected, actual)                                        \
     do                                                                                   \
     {                                                                                    \
-        hal_u8 exp_u8 = (expected);                                                      \
-        hal_u8 act_u8 = (actual);                                                        \
-        if (exp_u8 != act_u8)                                                            \
+        hal_u8 expected_u8 = (expected);                                                 \
+        hal_u8 actual_u8 = (actual);                                                     \
+        if (expected_u8 != actual_u8)                                                    \
         {                                                                                \
             (void)printf("%s:%d: FAIL: Expected %uU Was %uU\n",                          \
-                         __FILE__, __LINE__, (unsigned int)exp_u8,                       \
-                         (unsigned int)act_u8);                                          \
+                         __FILE__, __LINE__, (unsigned int)expected_u8,                  \
+                         (unsigned int)actual_u8);                                       \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
         }                                                                                \
@@ -111,18 +111,15 @@ void tearDown(void);
 #define TEST_ASSERT_EQUAL_STATUS(expected, actual)                                       \
     do                                                                                   \
     {                                                                                    \
-        hal_status exp_st = (expected);                                                  \
-        hal_status act_st = (actual);                                                    \
-        if (exp_st != act_st)                                                            \
+        hal_status expected_status = (expected);                                         \
+        hal_status actual_status = (actual);                                             \
+        if (expected_status != actual_status)                                            \
         {                                                                                \
             (void)printf("%s:%d: FAIL: Expected status %d Was %d\n",                     \
-                         __FILE__, __LINE__, (int)exp_st, (int)act_st);                  \
+                         __FILE__, __LINE__, (int)expected_status, (int)actual_status);  \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
         }                                                                                \
     } while (0)
-
-#define MT_CHECK(cond) TEST_ASSERT_TRUE(cond)
-#define MT_EXIT() UNITY_END()
 
 #endif /* MIN_TEST_H */
