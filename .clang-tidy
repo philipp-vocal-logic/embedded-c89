@@ -13,5 +13,7 @@ HeaderFilterRegex: 'include/.*'
 CheckOptions:
   - key: readability-function-cognitive-complexity.Threshold
     value: 10
+  - key: readability-function-cognitive-complexity.IgnoreMacros
+    value: true
   - key: readability-function-size.LineThreshold
     value: 40

@@ -1,5 +1,5 @@
 [settings]
-paths = ["include", "src", "tests", "tools", "board", "trace", "README.md", "Makefile", ".policy", "arch.toml"]
+paths = ["include", "src", "tests", "tools", "board", "trace", "README.md", "Makefile", ".policy", "arch.toml", "traceability.toml", ".clang-tidy", ".cppcheck-suppressions"]
 exclude = ["symbols.toml", "build/", "__pycache__/", "uv.lock"]
 similarity_threshold = 0.65
 
@@ -52,3 +52,33 @@ forbidden_terms = ["governor", "compensator"]
 term = "parameter"
 definition = "A bounded configuration setting stored with a checksum in the parameter store."
 forbidden_terms = ["knob", "tunable"]
+
+[[terms]]
+term = "integrator"
+definition = "A stateful accumulation stage that integrates a rate per second over a millisecond time step within saturation bounds."
+forbidden_terms = ["totalizer"]
+
+[[terms]]
+term = "queue"
+definition = "A bounded first-in-first-out circular buffer storing samples in arrival order."
+forbidden_terms = ["pipe", "deque"]
+
+[[terms]]
+term = "stack"
+definition = "A bounded last-in-first-out container storing samples in reverse arrival order."
+forbidden_terms = ["pile", "lifo_buffer"]
+
+[[terms]]
+term = "checksum"
+definition = "A deterministic cyclic redundancy code computed over bytes or words to detect storage corruption."
+forbidden_terms = ["digest", "hash_code"]
+
+[[terms]]
+term = "millisecond"
+definition = "The unified scaled SI time unit equal to one thousandth of a second used across ticks, tasks and control steps."
+forbidden_terms = ["msec"]
+
+[[terms]]
+term = "saturation"
+definition = "Clamping an arithmetic result to the representable minimum or maximum bound instead of wrapping on overflow."
+forbidden_terms = ["wraparound_clamp", "rollover_clamp"]

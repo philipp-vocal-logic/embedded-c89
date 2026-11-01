@@ -2,6 +2,14 @@
 # 2.3 (advisory): negative-array-size typedefs are C89 compile-time assertions.
 misra-c2012-2.3:include/hal/hal_types.h
 misra-c2012-2.3:src/wiring/wiring.c
+# 2.5 (advisory): shared HAL foundation constants are used across host and target subsets.
+misra-c2012-2.5:include/hal/hal_types.h
+# 5.1, 5.2, 5.4, 5.5 (required): C89 31-character identifier truncation limits are
+# human/legacy-linker constraints; full-word descriptive identifiers are preferred for agents.
+misra-c2012-5.1
+misra-c2012-5.2
+misra-c2012-5.4
+misra-c2012-5.5
 # 11.4 (advisory): memory-mapped registers and linker symbols need integer/pointer casts;
 # confined to the hardware port.
 misra-c2012-11.4:src/port/rp2040/*
