@@ -1,4 +1,4 @@
-/* Discrete PID regulator with Q8 gains, integral anti-windup and derivative on measurement. */
+/* Discrete PID regulator with Q8 gains, millisecond time step and anti-windup. */
 #ifndef PID_REGULATOR_H
 #define PID_REGULATOR_H
 
@@ -9,6 +9,7 @@ typedef struct
     hal_i32 kp_q8;
     hal_i32 ki_q8;
     hal_i32 kd_q8;
+    hal_u32 dt_ms;
     hal_i32 low_limit;
     hal_i32 high_limit;
 } pid_config;
@@ -17,8 +18,8 @@ typedef struct
 {
     pid_config config;
     hal_i32 integral;
-    hal_i32 prev_measurement;
-    hal_bool has_prev;
+    hal_i32 previous_measurement;
+    hal_bool has_previous;
     hal_bool configured;
 } pid_controller;
 

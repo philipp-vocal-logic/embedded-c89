@@ -4,8 +4,10 @@
 
 #include "hal/hal_signal.h"
 
-/* Consecutive equal samples required before a button level is accepted. */
-#define APP_DEBOUNCE_SAMPLES 3U
+/* Unified millisecond timing for button sampling and debounce window. */
+#define APP_BUTTON_PERIOD_MS 10U
+#define APP_DEBOUNCE_MS 30U
+#define APP_DEBOUNCE_SAMPLES (APP_DEBOUNCE_MS / APP_BUTTON_PERIOD_MS)
 
 /* heartbeat: toggles the status LED on every run. */
 hal_status app_heartbeat_init(const hal_signal *led);

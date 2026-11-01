@@ -1,4 +1,4 @@
-/* Fixed-width types for C89 (no <stdint.h>), checked at compile time. */
+/* Fixed-width types and scaled SI time constants for C89, checked at compile time. */
 #ifndef HAL_TYPES_H
 #define HAL_TYPES_H
 
@@ -13,6 +13,11 @@ typedef unsigned char hal_bool;
 
 #define HAL_I32_MAX ((hal_i32)0x7FFFFFFF)
 #define HAL_I32_MIN ((hal_i32)(-HAL_I32_MAX - 1))
+
+/* Unified scaled SI time base: milliseconds (ms) per second and microseconds (us) per ms. */
+#define HAL_MS_PER_SECOND 1000U
+#define HAL_US_PER_MS 1000U
+#define HAL_Q8_ONE 256
 
 /* Compile-time size checks: a negative array size breaks the build. */
 typedef char hal_check_u8[(sizeof(hal_u8) == 1U) ? 1 : -1];

@@ -2,55 +2,66 @@
 #include "support/dsp_math.h"
 
 hal_status integrator_init(
-    integrator_state *integ,
+    integrator_state *integrator,
     hal_i32 ki_q8,
     hal_u32 dt_ms,
     hal_i32 low_limit,
     hal_i32 high_limit)
 {
     hal_status status = HAL_ERR_ARG;
-    if (integ != HAL_NULL)
+    if (integrator != HAL_NULL)
     {
-        integ->configured = HAL_FALSE;
+        integrator->configured = HAL_FALSE;
         if ((ki_q8 > 0) && (dt_ms > 0U) && (low_limit <= high_limit))
         {
-            integ->ki_q8 = ki_q8;
-            integ->dt_ms = dt_ms;
-            integ->low_limit = low_limit;
-            integ->high_limit = high_limit;
-            (void)dsp_clamp(0, low_limit, high_limit, &integ->accum);
-            integ->configured = HAL_TRUE;
+            integrator->ki_q8 = ki_q8;
+            integrator->dt_ms = dt_ms;
+            integrator->low_limit = low_limit;
+            integrator->high_limit = high_limit;
+            (void)dsp_clamp(0, low_limit, high_limit, &integrator->accumulator);
+            integrator->configured = HAL_TRUE;
             status = HAL_OK;
         }
     }
     return status;
 }
 
-hal_status integrator_reset(integrator_state *integ, hal_i32 initial)
+hal_status integrator_reset(integrator_state *integrator, hal_i32 initial)
 {
     hal_status status = HAL_ERR_ARG;
-    if ((integ != HAL_NULL) && (integ->configured == HAL_TRUE))
+    if ((integrator != HAL_NULL) && (integrator->configured == HAL_TRUE))
     {
-        status = dsp_clamp(initial, integ->low_limit, integ->high_limit, &integ->accum);
+        status = dsp_clamp(
+            initial, integrator->low_limit, integrator->high_limit, &integrator->accumulator);
     }
     return status;
 }
 
 hal_status integrator_step(
-    integrator_state *integ,
+    integrator_state *integrator,
     hal_i32 rate_input,
-    hal_i32 *accum_out)
+    hal_i32 *accumulator_out)
 {
     hal_status status = HAL_ERR_ARG;
-    if ((integ != HAL_NULL) && (accum_out != HAL_NULL) && (integ->configured == HAL_TRUE))
+    if ((integrator != HAL_NULL) && (accumulator_out != HAL_NULL) &&
+        (integrator->configured == HAL_TRUE))
     {
-        hal_i32 dt_bounded = (integ->dt_ms > (hal_u32)HAL_I32_MAX) ? HAL_I32_MAX
-                                                                   : (hal_i32)integ->dt_ms;
-        hal_i32 rate_dt = dsp_sat_mul(rate_input, dt_bounded);
-        hal_i32 delta = dsp_mul_q8_sat(rate_dt, integ->ki_q8);
-        hal_i32 next_accum = dsp_sat_add(integ->accum, delta);
-        status = dsp_clamp(next_accum, integ->low_limit, integ->high_limit, &integ->accum);
-        *accum_out = integ->accum;
+        hal_u32 whole_seconds_u32 = integrator->dt_ms / HAL_MS_PER_SECOND;
+        hal_u32 remainder_ms_u32 = integrator->dt_ms % HAL_MS_PER_SECOND;
+        hal_i32 scaled_rate = dsp_saturating_multiply_q8(rate_input, integrator->ki_q8);
+        hal_i32 whole_seconds = (hal_i32)whole_seconds_u32;
+        hal_i32 remainder_ms = (hal_i32)remainder_ms_u32;
+        hal_i32 whole_delta = dsp_saturating_multiply(scaled_rate, whole_seconds);
+        hal_i32 remainder_delta =
+            dsp_saturating_multiply(scaled_rate, remainder_ms) / (hal_i32)HAL_MS_PER_SECOND;
+        hal_i32 delta = dsp_saturating_add(whole_delta, remainder_delta);
+        hal_i32 next_accumulator = dsp_saturating_add(integrator->accumulator, delta);
+        status = dsp_clamp(
+            next_accumulator,
+            integrator->low_limit,
+            integrator->high_limit,
+            &integrator->accumulator);
+        *accumulator_out = integrator->accumulator;
     }
     return status;
 }
