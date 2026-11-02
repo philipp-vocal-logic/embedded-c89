@@ -159,3 +159,11 @@ def test_failing_debug_read_is_a_probe_error(tmp_path, capsys):
 def test_non_positive_interval_is_rejected(tmp_path, seconds):
     with pytest.raises(SystemExit):
         _run(tmp_path, FakeLab(ticks=[], clock=[]), "--seconds", seconds)
+
+
+@trace("REQ-PORT")
+def test_esp32c6_board_selects_riscv_nm_by_default(tmp_path):
+    board = '[board]\nname = "c6"\nfamily = "esp32c6"\nprobe_serial = "02:00:00:00:00:02"\n'
+    lab = FakeLab(ticks=[1000, 11000], clock=[0.0, 0.0, 10.0, 10.0])
+    assert _run(tmp_path, lab, board=board) == 0
+    assert "riscv32-esp-elf-nm" in lab.commands[0][0]

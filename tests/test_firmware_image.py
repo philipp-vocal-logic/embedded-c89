@@ -1,4 +1,4 @@
-"""Good, edge and failure tests for the RP2040 flash and SRAM images built by make cross."""
+"""Good, edge and failure tests for the RP2040, RP2350 and ESP32-C6 images built by make cross."""
 
 from __future__ import annotations
 
@@ -13,11 +13,18 @@ from trace_check import trace
 REPO = Path(__file__).resolve().parents[1]
 FLASH_START = 0x10000000
 FLASH_END = FLASH_START + 0x200000
+RP2350_FLASH_END = FLASH_START + 0x400000
 SRAM_START = 0x20000000
 SRAM_END = 0x20042000
+RP2350_SRAM_END = 0x20082000
+ESP32C6_SRAM_START = 0x40800000
+ESP32C6_ROM_RESERVED = 0x4086E610
 BOOT2_SIZE = 256
 VECTOR_TABLE_FLASH = FLASH_START + BOOT2_SIZE
 LOADABLE_SEGMENT = 1
+ARM_MACHINE = 40
+RISCV_MACHINE = 243
+RP2350_IMAGE_BLOCK = struct.pack("<5I", 0xFFFFDED3, 0x10210142, 0x000001FF, 0, 0xAB123579)
 
 
 @dataclass(frozen=True)
@@ -32,6 +39,7 @@ class Segment:
 
 @dataclass(frozen=True)
 class Image:
+    machine: int
     entry: int
     segments: tuple[Segment, ...]
 
@@ -50,6 +58,7 @@ def parse_image(path: Path) -> Image:
     """Parse ELF32 little-endian LOADABLE_SEGMENT segments by load (physical) address."""
     raw = path.read_bytes()
     assert raw[:4] == b"\x7fELF" and raw[4:6] == b"\x01\x01"
+    (machine,) = struct.unpack_from("<H", raw, 18)
     entry, program_offset = struct.unpack_from("<II", raw, 24)
     entry_size, entry_count = struct.unpack_from("<HH", raw, 42)
     segments = []
@@ -59,7 +68,7 @@ def parse_image(path: Path) -> Image:
         if kind == LOADABLE_SEGMENT and file_size:
             content = raw[file_offset : file_offset + file_size]
             segments.append(Segment(load_address, content))
-    return Image(entry, tuple(segments))
+    return Image(machine, entry, tuple(segments))
 
 
 def boot2_checksum(block: bytes) -> int:
@@ -80,9 +89,11 @@ def images() -> dict[str, Image]:
     return {memory: parse_image(build / memory / "firmware.elf") for memory in ("flash", "sram")}
 
 
-def _assert_vector_table(image: Image, table: int, code_start: int, code_end: int) -> None:
+def _assert_vector_table(
+    image: Image, table: int, code_start: int, code_end: int, sram_end: int = SRAM_END
+) -> None:
     stack_pointer, reset = struct.unpack("<II", image.read(table, 8))
-    assert SRAM_START < stack_pointer <= SRAM_END
+    assert SRAM_START < stack_pointer <= sram_end
     assert stack_pointer % 8 == 0
     assert reset & 1 == 1, "reset handler must be a Thumb address"
     assert code_start <= (reset & ~1) < code_end
@@ -138,3 +149,37 @@ def test_sram_image_lies_entirely_in_sram(images):
 @trace("REQ-IMAGE")
 def test_sram_image_has_no_boot2(images):
     assert not images["sram"].holds(FLASH_START)
+
+
+@trace("REQ-PORT")
+def test_rp2350_flash_image_has_vector_table_and_image_block(images):
+    flash = parse_image(REPO / "build" / "rp2350" / "flash" / "firmware.elf")
+    assert flash.machine == ARM_MACHINE
+    assert all(s.address >= FLASH_START and s.end <= RP2350_FLASH_END for s in flash.segments)
+    _assert_vector_table(flash, FLASH_START, FLASH_START, RP2350_FLASH_END, RP2350_SRAM_END)
+    first_segment = next(s.content[:4096] for s in flash.segments if s.address == FLASH_START)
+    offset = first_segment.find(RP2350_IMAGE_BLOCK)
+    assert offset >= 64 and offset % 4 == 0
+
+
+@trace("REQ-PORT")
+def test_rp2350_sram_image_lies_entirely_in_sram(images):
+    sram = parse_image(REPO / "build" / "rp2350" / "sram" / "firmware.elf")
+    assert sram.machine == ARM_MACHINE
+    assert sram.segments
+    assert all(s.address >= SRAM_START and s.end <= RP2350_SRAM_END for s in sram.segments)
+    assert min(s.address for s in sram.segments) == SRAM_START
+    _assert_vector_table(sram, SRAM_START, SRAM_START, RP2350_SRAM_END, RP2350_SRAM_END)
+    assert not sram.holds(FLASH_START)
+
+
+@trace("REQ-PORT")
+def test_esp32c6_sram_image_lies_in_usable_hp_sram(images):
+    sram = parse_image(REPO / "build" / "esp32c6" / "sram" / "firmware.elf")
+    assert sram.machine == RISCV_MACHINE
+    assert sram.segments
+    assert all(
+        s.address >= ESP32C6_SRAM_START and s.end <= ESP32C6_ROM_RESERVED for s in sram.segments
+    )
+    assert sram.entry == ESP32C6_SRAM_START
+    assert sram.holds(sram.entry)
