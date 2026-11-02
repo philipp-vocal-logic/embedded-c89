@@ -81,8 +81,8 @@ The lab targets drive the sibling checkouts `../hardware-loader` (`hw-load`) and
 make hw-check                                           # offline image check (default: rp2040 sram)
 make hw-load HW_FAMILY=rp2350 HW_MEMORY=flash           # load and verify over SSH/OpenOCD
 make hw-smoke                                           # load, then check the tick rate against wall time
-make hw-smoke HW_FAMILY=rp2350 HW_BOARD=../hardware-evaluator/boards/rp2350-pico2-1.toml HW_MEMORY=flash
-make hw-smoke HW_FAMILY=esp32c6 HW_BOARD=../hardware-evaluator/boards/esp32-c6-devkitm-1-1.toml HW_HOST=lab-host-02
+make hw-smoke HW_FAMILY=rp2350 HW_BOARD=../hardware-evaluator/boards/PROBE00000000001.toml HW_MEMORY=flash
+make hw-smoke HW_FAMILY=esp32c6 HW_BOARD=../hardware-evaluator/boards/02:00:00:00:00:02.toml HW_HOST=lab-host-02
 ```
 
 `tools/hw_smoke.py` resolves `tick_ms` with `arm-none-eabi-nm` (or `riscv32-esp-elf-nm` for `esp32c6`), reads it twice with `hw-eval debug` and fails (exit 1, `[ERR_RATE]`) unless the tick advances at wall-clock rate within +/- 10 %. UF2 and ESP-IDF 2nd-stage flash images are out of scope.
