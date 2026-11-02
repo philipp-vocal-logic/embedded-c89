@@ -120,9 +120,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seconds", type=_positive_float, default=10.0, help="sample interval")
     parser.add_argument("--tolerance", type=_positive_float, default=0.1, help="allowed |rate-1|")
     parser.add_argument("--symbol", default="tick_ms", help="tick counter symbol in the image")
-    parser.add_argument("--nm", default="arm-none-eabi-nm", help="nm for the image architecture")
+    parser.add_argument("--nm", default=None, help="nm for the image architecture")
     parser.add_argument("--evaluator", default="../hardware-evaluator", help="hw-eval project")
     return parser
+
+
+def default_nm(family: str) -> str:
+    """Return the default nm binary for the board family."""
+    if family == "esp32c6":
+        root = Path.home() / ".espressif" / "tools" / "riscv32-esp-elf"
+        matches = sorted(root.glob("*/riscv32-esp-elf/bin/riscv32-esp-elf-nm"))
+        return str(matches[-1]) if matches else "riscv32-esp-elf-nm"
+    return "arm-none-eabi-nm"
 
 
 def _debug_command(args: argparse.Namespace, board: Board, address: int) -> list[str]:
@@ -135,7 +144,8 @@ def _debug_command(args: argparse.Namespace, board: Board, address: int) -> list
 
 def _measure(args: argparse.Namespace, runner, clock, sleep) -> float:
     board = load_board(args.board)
-    address = symbol_address(runner([args.nm, str(args.image)]), args.symbol)
+    nm_binary = args.nm or default_nm(board.family)
+    address = symbol_address(runner([nm_binary, str(args.image)]), args.symbol)
     command = _debug_command(args, board, address)
     first = read_sample(runner, clock, command)
     sleep(args.seconds)

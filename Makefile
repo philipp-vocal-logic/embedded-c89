@@ -1,9 +1,10 @@
-# Host tests, static analysis and RP2040 flash/SRAM cross builds for the C89 scaffold.
+# Host tests, static analysis and RP2040/RP2350/ESP32-C6 cross builds for the C89 scaffold.
 CC := gcc
 COV_CC := clang
 LLVM_PROFDATA := $(shell command -v llvm-profdata-18 || command -v llvm-profdata)
 LLVM_COV := $(shell command -v llvm-cov-18 || command -v llvm-cov)
 CROSS_CC := arm-none-eabi-gcc
+RISCV_CC := $(shell command -v riscv32-esp-elf-gcc || find $(HOME)/.espressif/tools/riscv32-esp-elf -name riscv32-esp-elf-gcc 2>/dev/null | head -n 1)
 BUILD := build
 COV_DIR := $(BUILD)/cov
 PYTHON := uv run python
@@ -13,10 +14,16 @@ WARN := -std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conv
         -Wdouble-promotion -Wswitch-default -Wswitch-enum -Wpointer-arith -Wwrite-strings
 CFLAGS := $(WARN) -Iinclude -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 COV_FLAGS := $(WARN) -Iinclude -g -O0 -fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc
-CROSS_FLAGS := $(WARN) -Iinclude -mcpu=cortex-m0plus -mthumb -Os -ffreestanding \
-               -ffunction-sections -fdata-sections
+EMBED_FLAGS := $(WARN) -Iinclude -Os -ffreestanding -ffunction-sections -fdata-sections
+RP2040_FLAGS := $(EMBED_FLAGS) -mcpu=cortex-m0plus -mthumb
+RP2350_FLAGS := $(EMBED_FLAGS) -mcpu=cortex-m33 -mthumb
+ESP32C6_FLAGS := $(EMBED_FLAGS) -march=rv32imac_zicsr -mabi=ilp32 -mno-relax
 CROSS_LDFLAGS := -nostdlib -Wl,--gc-sections -lgcc
-PORT_DIR := src/port/rp2040
+ESP32C6_LDFLAGS := $(CROSS_LDFLAGS) -Wl,--no-warn-rwx-segments
+
+RP2040_DIR := src/port/rp2040
+RP2350_DIR := src/port/rp2350
+ESP32C6_DIR := src/port/esp32c6
 
 SUPPORT_SRC := $(sort $(wildcard src/support/*.c))
 LOGIC_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
@@ -24,10 +31,18 @@ LOGIC_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
 CORE_SRC := $(LOGIC_SRC) src/gen/wiring_gen.c
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
 COV_SRC := $(LOGIC_SRC) src/port/host/fake_port.c
-TARGET_SRC := $(CORE_SRC) src/main.c $(PORT_DIR)/rp2040_port.c $(PORT_DIR)/startup.c
-# boot2 (first 256 bytes of flash) is linked into the flash image only.
-BOOT2_SRC := $(wildcard $(PORT_DIR)/rp2040_boot2.c)
-IMAGES := $(BUILD)/rp2040/flash/firmware.elf $(BUILD)/rp2040/sram/firmware.elf
+RP2040_SRC := $(CORE_SRC) src/main.c $(RP2040_DIR)/rp2040_port.c $(RP2040_DIR)/startup.c
+BOOT2_SRC := $(wildcard $(RP2040_DIR)/rp2040_boot2.c)
+RP2350_PORT_SRC := $(sort $(wildcard $(RP2350_DIR)/*.c))
+RP2350_SRAM_SRC := $(CORE_SRC) src/main.c $(RP2350_DIR)/rp2350_port.c $(RP2350_DIR)/startup.c
+RP2350_BLOCK_SRC := $(wildcard $(RP2350_DIR)/rp2350_image_block.c)
+ESP32C6_PORT_SRC := $(sort $(wildcard $(ESP32C6_DIR)/*.c))
+ESP32C6_SRAM_SRC := $(CORE_SRC) src/main.c $(ESP32C6_DIR)/esp32c6_port.c $(ESP32C6_DIR)/startup.c
+
+IMAGES := $(BUILD)/rp2040/flash/firmware.elf $(BUILD)/rp2040/sram/firmware.elf \
+          $(if $(RP2350_PORT_SRC),$(BUILD)/rp2350/flash/firmware.elf $(BUILD)/rp2350/sram/firmware.elf) \
+          $(if $(ESP32C6_PORT_SRC),$(BUILD)/esp32c6/sram/firmware.elf)
+
 TEST_SRC := $(sort $(wildcard tests/test_*.c))
 TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/%,$(TEST_SRC))
@@ -68,7 +83,7 @@ coverage: $(COV_TESTS)
 CPPCHECK_BASE := cppcheck --quiet --error-exitcode=1 --std=c89 \
                  --enable=warning,style,performance,portability \
                  --suppressions-list=.cppcheck-suppressions -Iinclude
-CPPCHECK := $(CPPCHECK_BASE) --addon=misra -Isrc/port/rp2040
+CPPCHECK := $(CPPCHECK_BASE) --addon=misra
 
 # Host and target ports define the same HAL symbols, so they are analysed separately.
 # C tests plus generator tests: the red-test stage expects this to fail.
@@ -77,31 +92,48 @@ test-all: test
 
 lint:
 	$(CPPCHECK) $(HOST_SRC)
-	$(CPPCHECK) $(TARGET_SRC) $(BOOT2_SRC)
+	$(CPPCHECK) -I$(RP2040_DIR) $(RP2040_SRC) $(BOOT2_SRC)
+	$(if $(RP2350_PORT_SRC),$(CPPCHECK) -I$(RP2350_DIR) $(RP2350_PORT_SRC))
+	$(if $(ESP32C6_PORT_SRC),$(CPPCHECK) -I$(ESP32C6_DIR) $(ESP32C6_PORT_SRC))
 	$(CPPCHECK_BASE) -Itests $(TEST_SRC)
 	clang-tidy --quiet $(HOST_SRC) -- -std=c89 -Iinclude
-	clang-tidy --quiet $(TARGET_SRC) $(BOOT2_SRC) -- -std=c89 -target armv6m-none-eabi -Iinclude -Isrc/port/rp2040
+	clang-tidy --quiet $(RP2040_SRC) $(BOOT2_SRC) -- -std=c89 -target armv6m-none-eabi -Iinclude -I$(RP2040_DIR)
+	$(if $(RP2350_PORT_SRC),clang-tidy --quiet $(RP2350_PORT_SRC) -- -std=c89 -target armv8m.main-none-eabi -Iinclude -I$(RP2350_DIR))
+	$(if $(ESP32C6_PORT_SRC),clang-tidy --quiet $(ESP32C6_PORT_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -Iinclude -I$(ESP32C6_DIR))
 	clang-tidy --quiet $(TEST_SRC) -- -std=c89 -Iinclude -Itests
 
 cross: $(IMAGES)
 
-TARGET_DEPENDENCIES := $(TARGET_SRC) $(wildcard include/*/*.h) $(wildcard $(PORT_DIR)/*.h)
+HEADERS := $(wildcard include/*/*.h) $(wildcard src/port/*/*.h)
 
-$(BUILD)/rp2040/flash/firmware.elf: $(TARGET_DEPENDENCIES) $(BOOT2_SRC) $(PORT_DIR)/rp2040.ld
+$(BUILD)/rp2040/flash/firmware.elf: $(RP2040_SRC) $(BOOT2_SRC) $(HEADERS) $(RP2040_DIR)/rp2040.ld
 	@mkdir -p $(@D)
-	$(CROSS_CC) $(CROSS_FLAGS) -o $@ $(TARGET_SRC) $(BOOT2_SRC) -T $(PORT_DIR)/rp2040.ld $(CROSS_LDFLAGS)
+	$(CROSS_CC) $(RP2040_FLAGS) -o $@ $(RP2040_SRC) $(BOOT2_SRC) -T $(RP2040_DIR)/rp2040.ld $(CROSS_LDFLAGS)
 
-$(BUILD)/rp2040/sram/firmware.elf: $(TARGET_DEPENDENCIES) $(PORT_DIR)/rp2040_sram.ld
+$(BUILD)/rp2040/sram/firmware.elf: $(RP2040_SRC) $(HEADERS) $(RP2040_DIR)/rp2040_sram.ld
 	@mkdir -p $(@D)
-	$(CROSS_CC) $(CROSS_FLAGS) -o $@ $(TARGET_SRC) -T $(PORT_DIR)/rp2040_sram.ld $(CROSS_LDFLAGS)
+	$(CROSS_CC) $(RP2040_FLAGS) -o $@ $(RP2040_SRC) -T $(RP2040_DIR)/rp2040_sram.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/rp2350/flash/firmware.elf: $(RP2350_SRAM_SRC) $(RP2350_BLOCK_SRC) $(HEADERS) $(RP2350_DIR)/rp2350.ld
+	@mkdir -p $(@D)
+	$(CROSS_CC) $(RP2350_FLAGS) -o $@ $(RP2350_SRAM_SRC) $(RP2350_BLOCK_SRC) -T $(RP2350_DIR)/rp2350.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/rp2350/sram/firmware.elf: $(RP2350_SRAM_SRC) $(HEADERS) $(RP2350_DIR)/rp2350_sram.ld
+	@mkdir -p $(@D)
+	$(CROSS_CC) $(RP2350_FLAGS) -o $@ $(RP2350_SRAM_SRC) -T $(RP2350_DIR)/rp2350_sram.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/esp32c6/sram/firmware.elf: $(ESP32C6_SRAM_SRC) $(HEADERS) $(ESP32C6_DIR)/esp32c6_sram.ld
+	@mkdir -p $(@D)
+	$(RISCV_CC) $(ESP32C6_FLAGS) -o $@ $(ESP32C6_SRAM_SRC) -T $(ESP32C6_DIR)/esp32c6_sram.ld $(ESP32C6_LDFLAGS)
 
 # Lab hardware: needs sibling checkouts of hardware-loader and hardware-evaluator.
-# Override per call, e.g. make hw-smoke HW_MEMORY=flash HW_BOARD=<board file>.
+# Override per call, e.g. make hw-smoke HW_FAMILY=rp2350 HW_MEMORY=flash HW_BOARD=<board file>.
+HW_FAMILY ?= rp2040
 HW_BOARD ?= ../hardware-evaluator/boards/PROBE00000000002.toml
 HW_HOST ?= lab-host-01
 HW_MEMORY ?= sram
 HW_SECONDS ?= 10
-HW_IMAGE := $(BUILD)/rp2040/$(HW_MEMORY)/firmware.elf
+HW_IMAGE := $(BUILD)/$(HW_FAMILY)/$(HW_MEMORY)/firmware.elf
 HW_LOADER := uv run -q --project ../hardware-loader hw-load
 
 hw-check: cross
