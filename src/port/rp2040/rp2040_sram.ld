@@ -1,0 +1,37 @@
+/* RP2040 SRAM image layout: everything runs from SRAM, no boot2. hardware-loader
+ * loads the image after reset halt and starts it from the vector table at
+ * 0x20000000 (VTOR, SP, PC). The .data copy in startup.c is a self-copy here. */
+MEMORY
+{
+    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 256K
+}
+
+ENTRY(rp2040_reset)
+
+SECTIONS
+{
+    .text :
+    {
+        KEEP(*(.vectors))
+        *(.text*)
+        *(.rodata*)
+    } > RAM
+
+    .data :
+    {
+        rp2040_copy_start = .;
+        *(.data*)
+        rp2040_copy_end = .;
+    } > RAM
+    rp2040_copy_load = LOADADDR(.data);
+
+    .bss (NOLOAD) :
+    {
+        rp2040_zero_start = .;
+        *(.bss*)
+        *(COMMON)
+        rp2040_zero_end = .;
+    } > RAM
+
+    rp2040_stack_top = ORIGIN(RAM) + LENGTH(RAM);
+}
