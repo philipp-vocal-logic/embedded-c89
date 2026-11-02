@@ -6,14 +6,30 @@ static hal_u32 tick_last_us = 0U;
 static hal_u32 tick_rest_us = 0U;
 static hal_u32 tick_ms = 0U;
 
-static void release_reset(hal_u32 mask)
+static void wait_for_bits(hal_u32 address, hal_u32 mask)
 {
-    hal_u32 timeout = RP2040_RESET_TIMEOUT;
-    RP2040_REGISTER(RP2040_RESETS_RESET + RP2040_CLEAR_ALIAS) = mask;
-    while (((RP2040_REGISTER(RP2040_RESETS_DONE) & mask) != mask) && (timeout > 0U))
+    hal_u32 timeout = RP2040_WAIT_TIMEOUT;
+    while (((RP2040_REGISTER(address) & mask) != mask) && (timeout > 0U))
     {
         timeout--;
     }
+}
+
+static void release_reset(hal_u32 mask)
+{
+    RP2040_REGISTER(RP2040_RESETS_RESET + RP2040_CLEAR_ALIAS) = mask;
+    wait_for_bits(RP2040_RESETS_DONE, mask);
+}
+
+/* Without this clk_ref (and clk_sys, which follows it after reset) runs from the
+ * ring oscillator at a few MHz and the 1 us timer tick is far too slow. */
+static void start_reference_clock(void)
+{
+    RP2040_REGISTER(RP2040_XOSC_STARTUP) = RP2040_XOSC_STARTUP_DELAY;
+    RP2040_REGISTER(RP2040_XOSC_CONTROL) = RP2040_XOSC_ENABLE_RANGE_1_15MHZ;
+    wait_for_bits(RP2040_XOSC_STATUS, RP2040_XOSC_STABLE);
+    RP2040_REGISTER(RP2040_CLOCK_REFERENCE_CONTROL) = RP2040_CLOCK_REFERENCE_SOURCE_XOSC;
+    wait_for_bits(RP2040_CLOCK_REFERENCE_SELECTED, RP2040_CLOCK_REFERENCE_SELECTED_XOSC);
 }
 
 static hal_u32 pin_mask(hal_u8 pin)
@@ -107,6 +123,7 @@ hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
 
 void hal_tick_init(void)
 {
+    start_reference_clock();
     RP2040_REGISTER(RP2040_WATCHDOG_TICK) =
         RP2040_WATCHDOG_TICK_ENABLE | RP2040_CLOCK_REFERENCE_MHZ;
     release_reset(RP2040_RESET_TIMER);
