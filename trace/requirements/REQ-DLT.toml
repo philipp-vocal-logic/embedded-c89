@@ -1,0 +1,5 @@
+id = "REQ-DLT"
+type = "Requirement"
+status = "APPROVED"
+title = "Automotive DLT v1 logger encodes non-verbose frames and dispatches across multiple HAL outputs with per-interface framing and severity filtering"
+links = ["US-1"]

@@ -17,6 +17,7 @@ typedef unsigned char hal_bool;
 /* Unified scaled SI time base: milliseconds (ms) per second and microseconds (us) per ms. */
 #define HAL_MS_PER_SECOND 1000U
 #define HAL_US_PER_MS 1000U
+#define HAL_DLT_TICKS_PER_MS 10U
 #define HAL_Q8_ONE 256
 
 /* Compile-time size checks: a negative array size breaks the build. */
@@ -34,5 +35,8 @@ typedef enum
     HAL_ERR_RANGE = 5,
     HAL_ERR_CRC = 6
 } hal_status;
+
+/* Interface-independent HAL byte output sink (UART stream, SRAM ringbuffer, inet endpoint). */
+typedef hal_status (*hal_output_fn)(const hal_u8 *octets, hal_u8 length);
 
 #endif /* HAL_TYPES_H */
