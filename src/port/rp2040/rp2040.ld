@@ -1,5 +1,6 @@
-/* RP2040 memory layout. The first 256 bytes of flash are reserved for the
- * boot2 second-stage loader, which is not part of this scaffold (see README). */
+/* RP2040 flash image layout. The bootrom copies the first 256 bytes of flash
+ * (boot2, CRC32-checked) to SRAM and runs it; boot2 enables XIP and starts the
+ * vector table at 0x10000100. */
 MEMORY
 {
     BOOT2 (rx)  : ORIGIN = 0x10000000, LENGTH = 256
@@ -11,6 +12,11 @@ ENTRY(rp2040_reset)
 
 SECTIONS
 {
+    .boot2 :
+    {
+        KEEP(*(.boot2))
+    } > BOOT2
+
     .text :
     {
         KEEP(*(.vectors))

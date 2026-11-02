@@ -1,0 +1,5 @@
+id = "REQ-IMAGE"
+type = "Requirement"
+status = "APPROVED"
+title = "The cross build links an RP2040 flash image with a CRC32-valid boot2 and an SRAM image whose vector table, stack and segments lie in SRAM"
+links = ["US-2"]

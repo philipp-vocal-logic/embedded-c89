@@ -54,5 +54,5 @@ fix = "Keep test modules concise and atomic."
 [[rules]]
 files = ["tools/*.py"]
 max_lines = 250
-forbid = ['^\s*(from|import)\s+(?!__future__|argparse|re|sys|tomllib|dataclasses|pathlib)\w+']
-fix = "The wiring generator is stdlib-only (argparse, re, sys, tomllib, dataclasses, pathlib)."
+forbid = ['^\s*(from|import)\s+(?!__future__|argparse|re|sys|tomllib|dataclasses|pathlib|subprocess|time)\w+']
+fix = "Tools are stdlib-only (argparse, re, sys, tomllib, dataclasses, pathlib, subprocess, time)."

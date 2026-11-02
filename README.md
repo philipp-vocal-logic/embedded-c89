@@ -53,12 +53,30 @@ uv run python tools/wiregen.py --board board/other.toml   # alternative board
 ```bash
 git config core.hooksPath .githooks
 uv sync
-make check            # gen-check, lint (cppcheck+MISRA, clang-tidy), host tests (ASan/UBSan), cross build
+make check            # gen-check, lint (cppcheck+MISRA, clang-tidy), host tests (ASan/UBSan), flash and SRAM cross builds
 uv run harness check  # all policy checks from .policy/workflow.toml
 ```
 
 Requires `gcc`, `cppcheck`, `clang-tidy`, `arm-none-eabi-gcc` and `uv`.
 
-## Scope
+## Images and lab hardware
 
-`make cross` compiles and links `build/firmware.elf` for the RP2040. Flashing is out of scope: the boot2 second-stage loader (first 256 bytes of flash), clock setup (`clk_ref` is assumed to be 12 MHz XOSC) and UF2 conversion are not included.
+`make cross` links two RP2040 images:
+
+| Image | Linker script | Layout |
+|---|---|---|
+| `build/rp2040/flash/firmware.elf` | `src/port/rp2040/rp2040.ld` | boot2 (256 bytes, CRC32) at `0x10000000`, vector table at `0x10000100`, XIP |
+| `build/rp2040/sram/firmware.elf` | `src/port/rp2040/rp2040_sram.ld` | everything in SRAM, vector table at `0x20000000` |
+
+boot2 (`src/port/rp2040/rp2040_boot2.c`) is pico-sdk's `boot2_generic_03h` (BSD-3-Clause), which works with any QSPI flash. `hal_tick_init` starts the 12 MHz crystal and runs `clk_ref` from it.
+
+The lab targets drive the sibling checkouts `../hardware-loader` (`hw-load`) and `../hardware-evaluator` (`hw-eval`):
+
+```bash
+make hw-check                     # offline image check (default: SRAM image)
+make hw-load HW_MEMORY=flash      # load and verify over SSH/OpenOCD
+make hw-smoke                     # load, then check the tick rate against wall time
+make hw-smoke HW_BOARD=<board file> HW_HOST=<host> HW_MEMORY=flash HW_SECONDS=20
+```
+
+`tools/hw_smoke.py` reads the `tick_ms` address with `arm-none-eabi-nm`, reads it twice with `hw-eval debug` and fails (exit 1, `[ERR_RATE]`) unless the tick advances at wall-clock rate within +/- 10 %. UF2 conversion is out of scope.

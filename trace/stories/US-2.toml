@@ -1,0 +1,5 @@
+id = "US-2"
+type = "Story"
+status = "APPROVED"
+title = "Run firmware on lab boards"
+description = "As a firmware developer I want flash and SRAM images that hardware-loader accepts and a smoke test on the real board so that every build can be loaded, started and checked on hardware."
