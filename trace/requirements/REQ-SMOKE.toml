@@ -1,0 +1,5 @@
+id = "REQ-SMOKE"
+type = "Requirement"
+status = "DRAFT"
+title = "The hardware smoke tool reads the tick counter twice over the debugger and fails unless the tick advances at wall-clock rate within a tolerance"
+links = ["US-2"]
