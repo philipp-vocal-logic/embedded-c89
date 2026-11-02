@@ -30,7 +30,7 @@ forbid = ['#\s*include\s+"(app|sched|support|wiring|gen)/']
 fix = "Ports only implement the HAL interface and must not depend on higher layers."
 
 [[rules]]
-files = ["src/main.c", "src/port/rp2040/*.c"]
+files = ["src/main.c", "src/port/rp2040/*.c", "src/port/rp2350/*.c", "src/port/esp32c6/*.c"]
 forbid = ['#\s*include\s+"port/']
 fix = "Target code must not include the host fake port."
 
