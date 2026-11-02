@@ -1,0 +1,40 @@
+/* ESP32-C6 SRAM image layout. Usable HP SRAM starts at 0x40800000; the region
+ * above 0x4086E610 is reserved by the ROM bootloader. hardware-loader sets PC
+ * to the ELF entry point (esp32c6_entry at 0x40800000). */
+MEMORY
+{
+    RAM   (rwx) : ORIGIN = 0x40800000, LENGTH = 440K
+}
+
+ENTRY(esp32c6_entry)
+
+SECTIONS
+{
+    .text :
+    {
+        KEEP(*(.entry))
+        *(.text*)
+        *(.rodata*)
+        *(.srodata*)
+    } > RAM
+
+    .data :
+    {
+        esp32c6_copy_start = .;
+        *(.data*)
+        *(.sdata*)
+        esp32c6_copy_end = .;
+    } > RAM
+    esp32c6_copy_load = LOADADDR(.data);
+
+    .bss (NOLOAD) :
+    {
+        esp32c6_zero_start = .;
+        *(.bss*)
+        *(.sbss*)
+        *(COMMON)
+        esp32c6_zero_end = .;
+    } > RAM
+
+    esp32c6_stack_top = ORIGIN(RAM) + LENGTH(RAM);
+}

@@ -13,6 +13,9 @@ protected_paths = [
     ".cppcheck-suppressions",
     "src/port/rp2040/rp2040.ld",
     "src/port/rp2040/rp2040_sram.ld",
+    "src/port/rp2350/rp2350.ld",
+    "src/port/rp2350/rp2350_sram.ld",
+    "src/port/esp32c6/esp32c6_sram.ld",
 ]
 commit_types = ["fix", "refactor", "docs", "chore", "build", "ci", "perf", "style"]
 # policy(<target>): <summary> commits may change protected_paths (and nothing else)

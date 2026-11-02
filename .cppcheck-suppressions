@@ -13,8 +13,12 @@ misra-c2012-5.5
 # 11.4 (advisory): memory-mapped registers and linker symbols need integer/pointer casts;
 # confined to the hardware port.
 misra-c2012-11.4:src/port/rp2040/*
+misra-c2012-11.4:src/port/rp2350/*
+misra-c2012-11.4:src/port/esp32c6/*
 # 8.11 (advisory): linker script symbols have no C-visible size.
 misra-c2012-8.11:src/port/rp2040/startup.c
+misra-c2012-8.11:src/port/rp2350/startup.c
+misra-c2012-8.11:src/port/esp32c6/startup.c
 # 8.7 (advisory): generated board signals are a public API for main.c and the tests.
 misra-c2012-8.7:src/gen/wiring_gen.c
 missingIncludeSystem
