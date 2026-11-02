@@ -1,12 +1,14 @@
 # embedded-c89
 
-Strict ANSI C (C89) embedded scaffold for the **Raspberry Pi Pico (RP2040, Cortex-M0+)**, governed by [`project-harness`](https://github.com/philipp-vocal-logic/project-harness).
+Strict ANSI C (C89) embedded scaffold for **RP2040** (Cortex-M0+), **RP2350** (Cortex-M33) and **ESP32-C6** (RISC-V `rv32imac`), governed by [`project-harness`](https://github.com/philipp-vocal-logic/project-harness).
 
 ## Architecture
 
 ```
-main ──> wiring (generated) ──> app ──> hal <── port/host   (fake, tests)
-  ├────> sched ───────────────────────> hal <── port/rp2040 (registers)
+main ──> wiring (generated) ──> app ──> hal <── port/host    (fake, tests)
+  ├────> sched ───────────────────────> hal <── port/rp2040  (registers)
+  ├───────────────────────────────────> hal <── port/rp2350  (registers)
+  ├───────────────────────────────────> hal <── port/esp32c6 (registers)
   └────> support ─────────────────────> hal/hal_types.h
 ```
 
@@ -14,7 +16,7 @@ main ──> wiring (generated) ──> app ──> hal <── port/host   (fak
 |---|---|---|
 | hal | `include/hal`, `src/hal` | `hal_gpio` (pin I/O), `hal_tick` (wrapping ms), `hal_signal` (active-level mapping), `hal_output_fn` (byte sink), scaled SI constants (`HAL_MS_PER_SECOND`, `HAL_US_PER_MS`, `HAL_DLT_TICKS_PER_MS`) |
 | support | `include/support`, `src/support` | Single-concern deterministic C89 building blocks: Q8/saturating `dsp_math`, `ring_queue`, `lifo_stack`, digital `filter` stages (`ema_filter`, `moving_average`, `median3_filter`), anti-windup `integrator`, `crc16`, `parameter_store`, `dlt_logger` and `regulator` stages (`pid_regulator`, `hysteresis_regulator`) |
-| port | `src/port/host`, `src/port/rp2040` | Link-time HAL implementations: host fake with fault injection, RP2040 SIO/IO_BANK0/PADS/TIMER registers |
+| port | `src/port/host`, `src/port/rp2040`, `src/port/rp2350`, `src/port/esp32c6` | Link-time HAL implementations: host fake with fault injection, RP2040, RP2350 and ESP32-C6 bare-metal GPIO and tick ports |
 | app | `include/app`, `src/app` | `heartbeat` (toggle LED) and `button` (millisecond-derived debounce, mirror to LED); signals injected by `main` |
 | sched | `include/sched`, `src/sched` | Static cooperative scheduler: constant task table, millisecond period/offset, wrap-safe, overrun counter |
 | wiring | `board/wiring.toml` → `include/gen`, `src/gen` | Generated signal and task tables, `wiring_init()` |
@@ -57,26 +59,30 @@ make check            # gen-check, lint (cppcheck+MISRA, clang-tidy), host tests
 uv run harness check  # all policy checks from .policy/workflow.toml
 ```
 
-Requires `gcc`, `cppcheck`, `clang-tidy`, `arm-none-eabi-gcc` and `uv`.
+Requires `gcc`, `cppcheck`, `clang-tidy`, `arm-none-eabi-gcc`, `riscv32-esp-elf-gcc` and `uv`.
 
 ## Images and lab hardware
 
-`make cross` links two RP2040 images:
+`make cross` links five firmware ELF images across the three lab families:
 
 | Image | Linker script | Layout |
 |---|---|---|
 | `build/rp2040/flash/firmware.elf` | `src/port/rp2040/rp2040.ld` | boot2 (256 bytes, CRC32) at `0x10000000`, vector table at `0x10000100`, XIP |
-| `build/rp2040/sram/firmware.elf` | `src/port/rp2040/rp2040_sram.ld` | everything in SRAM, vector table at `0x20000000` |
+| `build/rp2040/sram/firmware.elf` | `src/port/rp2040/rp2040_sram.ld` | everything in SRAM (`0x20000000`..`0x20042000`) |
+| `build/rp2350/flash/firmware.elf` | `src/port/rp2350/rp2350.ld` | vector table at `0x10000000`, PICOBIN `IMAGE_DEF` block (`0xFFFFDED3`..`0xAB123579`), XIP |
+| `build/rp2350/sram/firmware.elf` | `src/port/rp2350/rp2350_sram.ld` | everything in SRAM (`0x20000000`..`0x20082000`) |
+| `build/esp32c6/sram/firmware.elf` | `src/port/esp32c6/esp32c6_sram.ld` | RISC-V entry at `0x40800000`, everything in HP SRAM (`0x40800000`..`0x4086E000`) |
 
-boot2 (`src/port/rp2040/rp2040_boot2.c`) is pico-sdk's `boot2_generic_03h` (BSD-3-Clause), which works with any QSPI flash. `hal_tick_init` starts the 12 MHz crystal and runs `clk_ref` from it.
+boot2 (`src/port/rp2040/rp2040_boot2.c`) is pico-sdk's `boot2_generic_03h` (BSD-3-Clause), which works with any QSPI flash. On RP2040 and RP2350, `hal_tick_init` starts the 12 MHz crystal and runs `clk_ref` from it. On ESP32-C6, `hal_tick_init` disables the ROM boot watchdogs and clocks `tick_ms` from the 16 MHz `SYSTIMER` UNIT0 counter.
 
 The lab targets drive the sibling checkouts `../hardware-loader` (`hw-load`) and `../hardware-evaluator` (`hw-eval`):
 
 ```bash
-make hw-check                     # offline image check (default: SRAM image)
-make hw-load HW_MEMORY=flash      # load and verify over SSH/OpenOCD
-make hw-smoke                     # load, then check the tick rate against wall time
-make hw-smoke HW_BOARD=<board file> HW_HOST=<host> HW_MEMORY=flash HW_SECONDS=20
+make hw-check                                           # offline image check (default: rp2040 sram)
+make hw-load HW_FAMILY=rp2350 HW_MEMORY=flash           # load and verify over SSH/OpenOCD
+make hw-smoke                                           # load, then check the tick rate against wall time
+make hw-smoke HW_FAMILY=rp2350 HW_BOARD=../hardware-evaluator/boards/rp2350-pico2-1.toml HW_MEMORY=flash
+make hw-smoke HW_FAMILY=esp32c6 HW_BOARD=../hardware-evaluator/boards/esp32-c6-devkitm-1-1.toml HW_HOST=lab-host-02
 ```
 
-`tools/hw_smoke.py` reads the `tick_ms` address with `arm-none-eabi-nm`, reads it twice with `hw-eval debug` and fails (exit 1, `[ERR_RATE]`) unless the tick advances at wall-clock rate within +/- 10 %. UF2 conversion is out of scope.
+`tools/hw_smoke.py` resolves `tick_ms` with `arm-none-eabi-nm` (or `riscv32-esp-elf-nm` for `esp32c6`), reads it twice with `hw-eval debug` and fails (exit 1, `[ERR_RATE]`) unless the tick advances at wall-clock rate within +/- 10 %. UF2 and ESP-IDF 2nd-stage flash images are out of scope.
