@@ -31,13 +31,17 @@ LOGIC_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
 CORE_SRC := $(LOGIC_SRC) src/gen/wiring_gen.c
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
 COV_SRC := $(LOGIC_SRC) src/port/host/fake_port.c
-RP2040_SRC := $(CORE_SRC) src/main.c $(RP2040_DIR)/rp2040_port.c $(RP2040_DIR)/startup.c
+RP2040_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2040_DIR)/rp2040_port.c $(RP2040_DIR)/startup.c
+RP2040_SRC := $(RP2040_BASE_SRC) src/gen/wiring_gen.c
+RP2040_GEN := $(BUILD)/rp2040/src/gen/wiring_gen.c
 BOOT2_SRC := $(wildcard $(RP2040_DIR)/rp2040_boot2.c)
 RP2350_PORT_SRC := $(sort $(wildcard $(RP2350_DIR)/*.c))
-RP2350_SRAM_SRC := $(CORE_SRC) src/main.c $(RP2350_DIR)/rp2350_port.c $(RP2350_DIR)/startup.c
+RP2350_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2350_DIR)/rp2350_port.c $(RP2350_DIR)/startup.c
+RP2350_GEN := $(BUILD)/rp2350/src/gen/wiring_gen.c
 RP2350_BLOCK_SRC := $(wildcard $(RP2350_DIR)/rp2350_image_block.c)
 ESP32C6_PORT_SRC := $(sort $(wildcard $(ESP32C6_DIR)/*.c))
-ESP32C6_SRAM_SRC := $(CORE_SRC) src/main.c $(ESP32C6_DIR)/esp32c6_port.c $(ESP32C6_DIR)/startup.c
+ESP32C6_BASE_SRC := $(LOGIC_SRC) src/main.c $(ESP32C6_DIR)/esp32c6_port.c $(ESP32C6_DIR)/startup.c
+ESP32C6_GEN := $(BUILD)/esp32c6/src/gen/wiring_gen.c
 
 IMAGES := $(BUILD)/rp2040/flash/firmware.elf $(BUILD)/rp2040/sram/firmware.elf \
           $(if $(RP2350_PORT_SRC),$(BUILD)/rp2350/flash/firmware.elf $(BUILD)/rp2350/sram/firmware.elf) \
@@ -47,7 +51,8 @@ TEST_SRC := $(sort $(wildcard tests/test_*.c))
 TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/%,$(TEST_SRC))
 
-.PHONY: all check gen gen-check test coverage test-all lint cross clean hw-check hw-load hw-smoke
+.PHONY: all check gen gen-check test coverage test-all lint cross clean hw-check hw-load hw-smoke \
+        $(RP2040_GEN) $(RP2350_GEN) $(ESP32C6_GEN)
 
 all: check
 
@@ -106,37 +111,53 @@ cross: $(IMAGES)
 
 HEADERS := $(wildcard include/*/*.h) $(wildcard src/port/*/*.h)
 
-$(BUILD)/rp2040/flash/firmware.elf: $(RP2040_SRC) $(BOOT2_SRC) $(HEADERS) $(RP2040_DIR)/rp2040.ld
-	@mkdir -p $(@D)
-	$(CROSS_CC) $(RP2040_FLAGS) -o $@ $(RP2040_SRC) $(BOOT2_SRC) -T $(RP2040_DIR)/rp2040.ld $(CROSS_LDFLAGS)
-
-$(BUILD)/rp2040/sram/firmware.elf: $(RP2040_SRC) $(HEADERS) $(RP2040_DIR)/rp2040_sram.ld
-	@mkdir -p $(@D)
-	$(CROSS_CC) $(RP2040_FLAGS) -o $@ $(RP2040_SRC) -T $(RP2040_DIR)/rp2040_sram.ld $(CROSS_LDFLAGS)
-
-$(BUILD)/rp2350/flash/firmware.elf: $(RP2350_SRAM_SRC) $(RP2350_BLOCK_SRC) $(HEADERS) $(RP2350_DIR)/rp2350.ld
-	@mkdir -p $(@D)
-	$(CROSS_CC) $(RP2350_FLAGS) -o $@ $(RP2350_SRAM_SRC) $(RP2350_BLOCK_SRC) -T $(RP2350_DIR)/rp2350.ld $(CROSS_LDFLAGS)
-
-$(BUILD)/rp2350/sram/firmware.elf: $(RP2350_SRAM_SRC) $(HEADERS) $(RP2350_DIR)/rp2350_sram.ld
-	@mkdir -p $(@D)
-	$(CROSS_CC) $(RP2350_FLAGS) -o $@ $(RP2350_SRAM_SRC) -T $(RP2350_DIR)/rp2350_sram.ld $(CROSS_LDFLAGS)
-
-$(BUILD)/esp32c6/sram/firmware.elf: $(ESP32C6_SRAM_SRC) $(HEADERS) $(ESP32C6_DIR)/esp32c6_sram.ld
-	@mkdir -p $(@D)
-	$(RISCV_CC) $(ESP32C6_FLAGS) -o $@ $(ESP32C6_SRAM_SRC) -T $(ESP32C6_DIR)/esp32c6_sram.ld $(ESP32C6_LDFLAGS)
-
 # Lab hardware: needs sibling checkouts of hardware-loader and hardware-evaluator.
 # Override per call, e.g. make hw-smoke HW_FAMILY=rp2350 HW_MEMORY=flash HW_BOARD=<board file>.
 HW_FAMILY ?= rp2040
-HW_BOARD ?= ../hardware-evaluator/boards/PROBE00000000002.toml
+BOARD_rp2040 ?= board/rp2040.toml
+BOARD_rp2350 ?= board/rp2350.toml
+BOARD_esp32c6 ?= board/esp32c6.toml
+HW_BOARD ?= $(BOARD_$(HW_FAMILY))
+BOARD_$(HW_FAMILY) := $(HW_BOARD)
+HW_PROFILE ?= ../hardware-evaluator/profiles/$(HW_FAMILY).toml
 HW_HOST ?= lab-host-01
 HW_MEMORY ?= sram
 HW_SECONDS ?= 10
 HW_IMAGE := $(BUILD)/$(HW_FAMILY)/$(HW_MEMORY)/firmware.elf
+HW_EVALUATOR := uv run -q --project ../hardware-evaluator hw-eval
 HW_LOADER := uv run -q --project ../hardware-loader hw-load
 
+$(RP2040_GEN): tools/wiregen.py
+	$(PYTHON) tools/wiregen.py --board "$(BOARD_rp2040)" --root $(BUILD)/rp2040
+
+$(RP2350_GEN): tools/wiregen.py
+	$(PYTHON) tools/wiregen.py --board "$(BOARD_rp2350)" --root $(BUILD)/rp2350
+
+$(ESP32C6_GEN): tools/wiregen.py
+	$(PYTHON) tools/wiregen.py --board "$(BOARD_esp32c6)" --root $(BUILD)/esp32c6
+
+$(BUILD)/rp2040/flash/firmware.elf: $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC) $(HEADERS) $(RP2040_DIR)/rp2040.ld
+	@mkdir -p $(@D)
+	$(CROSS_CC) -I$(BUILD)/rp2040/include $(RP2040_FLAGS) -o $@ $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC) -T $(RP2040_DIR)/rp2040.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/rp2040/sram/firmware.elf: $(RP2040_BASE_SRC) $(RP2040_GEN) $(HEADERS) $(RP2040_DIR)/rp2040_sram.ld
+	@mkdir -p $(@D)
+	$(CROSS_CC) -I$(BUILD)/rp2040/include $(RP2040_FLAGS) -o $@ $(RP2040_BASE_SRC) $(RP2040_GEN) -T $(RP2040_DIR)/rp2040_sram.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/rp2350/flash/firmware.elf: $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC) $(HEADERS) $(RP2350_DIR)/rp2350.ld
+	@mkdir -p $(@D)
+	$(CROSS_CC) -I$(BUILD)/rp2350/include $(RP2350_FLAGS) -o $@ $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC) -T $(RP2350_DIR)/rp2350.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/rp2350/sram/firmware.elf: $(RP2350_BASE_SRC) $(RP2350_GEN) $(HEADERS) $(RP2350_DIR)/rp2350_sram.ld
+	@mkdir -p $(@D)
+	$(CROSS_CC) -I$(BUILD)/rp2350/include $(RP2350_FLAGS) -o $@ $(RP2350_BASE_SRC) $(RP2350_GEN) -T $(RP2350_DIR)/rp2350_sram.ld $(CROSS_LDFLAGS)
+
+$(BUILD)/esp32c6/sram/firmware.elf: $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) $(HEADERS) $(ESP32C6_DIR)/esp32c6_sram.ld
+	@mkdir -p $(@D)
+	$(RISCV_CC) -I$(BUILD)/esp32c6/include $(ESP32C6_FLAGS) -o $@ $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) -T $(ESP32C6_DIR)/esp32c6_sram.ld $(ESP32C6_LDFLAGS)
+
 hw-check: cross
+	$(HW_EVALUATOR) precheck --profile $(HW_PROFILE) --wiring $(HW_BOARD)
 	$(HW_LOADER) check --board $(HW_BOARD) --image $(HW_IMAGE) --memory $(HW_MEMORY)
 
 hw-load: cross
