@@ -13,11 +13,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PIN_COUNT = 30
+FAMILY_PIN_COUNTS = {"rp2040": 30, "rp2350": 30, "esp32c6": 31}
 MAX_TASKS = 8
+BOARD_KEYS = frozenset({"name", "family", "probe_serial"})
 SIGNAL_KEYS = frozenset({"name", "pin", "dir", "active", "pull"})
 TASK_KEYS = frozenset({"name", "period_ms", "offset_ms"})
 SIGNAL_NAME = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 TASK_NAME = re.compile(r"[a-z][a-z0-9_]*\Z")
+TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]*\Z")
 DIRS = {"in": "HAL_DIR_IN", "out": "HAL_DIR_OUT"}
 PULLS = {"none": "HAL_PULL_NONE", "up": "HAL_PULL_UP", "down": "HAL_PULL_DOWN"}
 ACTIVES = {"high": "HAL_TRUE", "low": "HAL_FALSE"}
@@ -60,19 +63,19 @@ def _key_violations(where: str, entry: dict, allowed: frozenset[str]) -> list[st
     return found + [f"{where}: missing key '{key}'" for key in missing]
 
 
-def _choice_violation(where: str, key: str, entry: dict, choices: dict[str, str]) -> list[str]:
+def _choice_violation(where: str, key: str, entry: dict, choices: dict[str, object]) -> list[str]:
     if key in entry and entry[key] not in choices:
         return [f"{where}: {key} must be one of {sorted(choices)}"]
     return []
 
 
-def _signal_violations(where: str, entry: dict) -> list[str]:
+def _signal_violations(where: str, entry: dict, pin_count: int = PIN_COUNT) -> list[str]:
     found = _key_violations(where, entry, SIGNAL_KEYS)
     if "name" in entry and not SIGNAL_NAME.match(str(entry["name"])):
         found.append(f"{where}: name must match {SIGNAL_NAME.pattern}")
     pin = entry.get("pin", 0)
-    if not _is_int(pin) or not 0 <= pin < PIN_COUNT:
-        found.append(f"{where}: pin must be an integer 0..{PIN_COUNT - 1}")
+    if not _is_int(pin) or not 0 <= pin < pin_count:
+        found.append(f"{where}: pin must be an integer 0..{pin_count - 1}")
     found += _choice_violation(where, "dir", entry, DIRS)
     found += _choice_violation(where, "active", entry, ACTIVES)
     found += _choice_violation(where, "pull", entry, PULLS)
@@ -81,7 +84,7 @@ def _signal_violations(where: str, entry: dict) -> list[str]:
     return found
 
 
-def _task_violations(where: str, entry: dict) -> list[str]:
+def _task_violations(where: str, entry: dict, _limit: int = MAX_TASKS) -> list[str]:
     found = _key_violations(where, entry, TASK_KEYS)
     if "name" in entry and not TASK_NAME.match(str(entry["name"])):
         found.append(f"{where}: name must match {TASK_NAME.pattern}")
@@ -113,7 +116,7 @@ def _section_violations(raw: dict, section: str, limit: int) -> list[str]:
     found = [
         message
         for index, entry in enumerate(entries)
-        for message in check(f"{section}[{index}]", entry)
+        for message in check(f"{section}[{index}]", entry, limit)
     ]
     found += _duplicate_violations(section, "name", entries)
     if section == "signals":
@@ -123,13 +126,24 @@ def _section_violations(raw: dict, section: str, limit: int) -> list[str]:
     return found
 
 
+def _board_violations(raw: dict) -> tuple[list[str], int]:
+    board = raw.get("board")
+    if not isinstance(board, dict):
+        return ["board: missing [board] table"], PIN_COUNT
+    found = [f"board: unknown key '{key}'" for key in sorted(set(board) - BOARD_KEYS)]
+    if not (isinstance(board.get("name"), str) and board["name"]):
+        found.append("board: name must be a non-empty string")
+    found += _choice_violation("board", "family", board, FAMILY_PIN_COUNTS)
+    serial = board.get("probe_serial")
+    if "probe_serial" in board and (not isinstance(serial, str) or not TOKEN.match(serial)):
+        found.append(f"board: probe_serial must match {TOKEN.pattern}")
+    return found, FAMILY_PIN_COUNTS.get(str(board.get("family")), PIN_COUNT)
+
+
 def validate(raw: dict) -> list[str]:
     """Return one diagnostic line per wiring violation (empty when valid)."""
-    board = raw.get("board")
-    found = [] if isinstance(board, dict) else ["board: missing [board] table"]
-    if isinstance(board, dict) and not (isinstance(board.get("name"), str) and board["name"]):
-        found.append("board: name must be a non-empty string")
-    found += _section_violations(raw, "signals", PIN_COUNT)
+    found, pin_count = _board_violations(raw)
+    found += _section_violations(raw, "signals", pin_count)
     return found + _section_violations(raw, "tasks", MAX_TASKS)
 
 
@@ -186,26 +200,41 @@ def _drift(root: Path, outputs: dict[str, str]) -> list[str]:
     return found
 
 
+def _resolve_board(root: Path, board_arg: str | None) -> tuple[str, Path]:
+    board = board_arg or "board/rp2040.toml"
+    candidate = root / board
+    if board_arg is not None and not candidate.is_file():
+        return board, Path(board)
+    return board, candidate
+
+
+def _write_outputs(root: Path, outputs: dict[str, str]) -> None:
+    for relative_path, text in outputs.items():
+        target = root / relative_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="wiregen", description=__doc__)
-    parser.add_argument("--board", default="board/wiring.toml")
+    parser.add_argument("--board", default=None)
     parser.add_argument("--root", default=".")
     parser.add_argument("--check", action="store_true", help="fail if outputs are stale")
     args = parser.parse_args(argv)
     root = Path(args.root)
+    board, board_file = _resolve_board(root, args.board)
     try:
-        raw = tomllib.loads((root / args.board).read_text(encoding="utf-8"))
+        raw = tomllib.loads(board_file.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
-        print(f"[ERR_CONFIG] {args.board}: {error}", file=sys.stderr)
+        print(f"[ERR_CONFIG] {board}: {error}", file=sys.stderr)
         return 2
-    found = [f"{args.board}: {line}" for line in validate(raw)]
+    found = [f"{board}: {line}" for line in validate(raw)]
     if not found:
-        outputs = render(to_board(raw), args.board)
+        outputs = render(to_board(raw), board)
         found = _drift(root, outputs) if args.check else []
         if not args.check:
-            for relative_path, text in outputs.items():
-                (root / relative_path).parent.mkdir(parents=True, exist_ok=True)
-                (root / relative_path).write_text(text, encoding="utf-8")
+            _write_outputs(root, outputs)
     for line in found:
         print(line)
     return 1 if found else 0

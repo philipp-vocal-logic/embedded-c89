@@ -74,7 +74,7 @@ static hal_u32 pad_bits(hal_dir dir, hal_pull pull)
 hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
 {
     hal_status status = HAL_ERR_PIN;
-    if (pin < HAL_GPIO_PIN_COUNT)
+    if (pin < ESP32C6_GPIO_PIN_COUNT)
     {
         const hal_u32 mask = pin_mask(pin);
         ESP32C6_REGISTER(ESP32C6_IO_MUX_PAD(pin)) = pad_bits(dir, pull);
@@ -96,7 +96,7 @@ hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
 hal_status hal_gpio_write(hal_u8 pin, hal_bool high)
 {
     hal_status status = HAL_ERR_PIN;
-    if (pin < HAL_GPIO_PIN_COUNT)
+    if (pin < ESP32C6_GPIO_PIN_COUNT)
     {
         const hal_u32 address = (high == HAL_FALSE) ? ESP32C6_GPIO_OUT_CLEAR : ESP32C6_GPIO_OUT_SET;
         ESP32C6_REGISTER(address) = pin_mask(pin);
@@ -112,7 +112,7 @@ hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
     {
         status = HAL_ERR_ARG;
     }
-    else if (pin < HAL_GPIO_PIN_COUNT)
+    else if (pin < ESP32C6_GPIO_PIN_COUNT)
     {
         *high = ((ESP32C6_REGISTER(ESP32C6_GPIO_IN) & (pin_mask(pin))) != 0U) ? HAL_TRUE : HAL_FALSE;
         status = HAL_OK;

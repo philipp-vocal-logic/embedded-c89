@@ -30,7 +30,7 @@ offset_ms = 0
 
 def _write_board(root: Path, text: str) -> None:
     (root / "board").mkdir(parents=True, exist_ok=True)
-    (root / "board" / "wiring.toml").write_text(text, encoding="utf-8")
+    (root / "board" / "rp2040.toml").write_text(text, encoding="utf-8")
 
 
 def _run(root: Path, *extra: str) -> int:
@@ -72,10 +72,35 @@ def test_check_detects_drift(tmp_path, capsys):
     assert f"{wiregen.SOURCE_PATH}: out of date" in capsys.readouterr().out
 
 
+@trace("REQ-WIREGEN")
+def test_esp32c6_pin_30_and_family_board_generation(tmp_path):
+    board_text = MINIMAL.replace(
+        'name = "min"',
+        'name = "c6"\nfamily = "esp32c6"\nprobe_serial = "02:00:00:00:00:02"',
+    ).replace("pin = 29", "pin = 30")
+    _write_board(tmp_path, board_text)
+    assert _run(tmp_path) == 0
+    assert "{30U, HAL_DIR_OUT, HAL_PULL_NONE, HAL_FALSE}" in (
+        tmp_path / wiregen.SOURCE_PATH
+    ).read_text(encoding="utf-8")
+
+    out_root = tmp_path / "build" / "esp32c6"
+    assert _run(out_root, "--board", str(REPO / "board" / "esp32c6.toml")) == 0
+    assert "{8U, HAL_DIR_OUT, HAL_PULL_NONE, HAL_TRUE}" in (
+        out_root / wiregen.SOURCE_PATH
+    ).read_text(encoding="utf-8")
+    assert _run(tmp_path / "build" / "rp2350", "--board", str(REPO / "board" / "rp2350.toml")) == 0
+
+
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
         ("pin = 29", "pin = 30", "pin must be an integer 0..29"),
+        (
+            'name = "min"\n\n[[signals]]\nname = "LED"\npin = 29',
+            'name = "min"\nfamily = "esp32c6"\n\n[[signals]]\nname = "LED"\npin = 31',
+            "pin must be an integer 0..30",
+        ),
         ("pin = 29", "pin = -1", "pin must be an integer 0..29"),
         ("pin = 29", "pin = true", "pin must be an integer 0..29"),
         ('dir = "out"', 'dir = "inout"', "dir must be one of"),
@@ -88,6 +113,9 @@ def test_check_detects_drift(tmp_path, capsys):
         ("offset_ms = 0", "offset_ms = 1", "offset_ms must be an integer 0..period_ms-1"),
         ('name = "heartbeat"', 'name = "Heart-beat"', "name must match"),
         ('name = "min"', 'name = ""', "board: name must be a non-empty string"),
+        ('name = "min"', 'name = "min"\nfamily = "avr"', "board: family must be one of"),
+        ('name = "min"', 'name = "min"\nprobe_serial = "bad serial"', "board: probe_serial"),
+        ('name = "min"', 'name = "min"\nvendor = "x"', "board: unknown key 'vendor'"),
     ],
 )
 @trace("REQ-WIREGEN")

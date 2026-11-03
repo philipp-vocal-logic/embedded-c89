@@ -19,7 +19,7 @@ main ──> wiring (generated) ──> app ──> hal <── port/host    (fa
 | port | `src/port/host`, `src/port/rp2040`, `src/port/rp2350`, `src/port/esp32c6` | Link-time HAL implementations: host fake with fault injection, RP2040, RP2350 and ESP32-C6 bare-metal GPIO and tick ports |
 | app | `include/app`, `src/app` | `heartbeat` (toggle LED) and `button` (millisecond-derived debounce, mirror to LED) with DLT internal state tracing and flag-latched RPC manual control; signals and logger injected by `main` |
 | sched | `include/sched`, `src/sched` | Static cooperative scheduler: constant task table, millisecond period/offset, wrap-safe, overrun counter |
-| wiring | `board/wiring.toml` → `include/gen`, `src/gen` | Generated signal and task tables, `wiring_init()` |
+| wiring | `board/*.toml` → `include/gen`, `src/gen` (`build/<family>/*/gen` for cross builds) | Generated signal and task tables, `wiring_init()` |
 
 Layering and the embedded subset (no heap, stdio, floating point, `goto`) are enforced by `arch.toml`; MISRA C:2012 via `cppcheck --addon=misra` with documented deviations in `.cppcheck-suppressions`.
 
@@ -42,15 +42,15 @@ Layering and the embedded subset (no heap, stdio, floating point, `goto`) are en
 
 ## Wiring generation
 
-Edit `board/wiring.toml`, then:
+Default family board configurations live in `board/rp2040.toml` (`rp2040`), `board/rp2350.toml` (`rp2350`) and `board/esp32c6.toml` (`esp32c6`). Edit `board/rp2040.toml`, then:
 
 ```bash
 make gen         # regenerate include/gen/wiring_gen.h and src/gen/wiring_gen.c
 make gen-check   # fail if the committed generated files are stale
-uv run python tools/wiregen.py --board board/other.toml   # alternative board
+uv run python tools/wiregen.py --board board/esp32c6.toml --root build/esp32c6
 ```
 
-`tools/wiregen.py` rejects duplicate names/pins, pins outside GP0..GP29, unknown keys, invalid `dir`/`active`/`pull`, pulls on outputs, `period_ms < 1`, `offset_ms >= period_ms` and more than 8 tasks. Each task `name` binds to `app_<name>_run`.
+`tools/wiregen.py` validates `[board]` (`name`, optional `family` in `rp2040`/`rp2350`/`esp32c6`, optional `probe_serial`), rejects duplicate names/pins, pins outside the family pin range (`GP0..GP29` on `rp2040`/`rp2350`, `GPIO0..GPIO30` on `esp32c6`), unknown keys, invalid `dir`/`active`/`pull`, pulls on outputs, `period_ms < 1`, `offset_ms >= period_ms` and more than 8 tasks. Each task `name` binds to `app_<name>_run`. Cross builds generate per-family wiring into `build/<family>/{include,src}/gen/` (overridable via `HW_BOARD`).
 
 ## Usage
 
@@ -80,7 +80,8 @@ boot2 (`src/port/rp2040/rp2040_boot2.c`) is pico-sdk's `boot2_generic_03h` (BSD-
 The lab targets drive the sibling checkouts `../hardware-loader` (`hw-load`) and `../hardware-evaluator` (`hw-eval`):
 
 ```bash
-make hw-check                                           # offline image check (default: rp2040 sram)
+make hw-check                                           # precheck wiring + offline image check (default: rp2040 sram)
+make hw-check HW_FAMILY=esp32c6 HW_BOARD=../hardware-evaluator/boards/02:00:00:00:00:02.toml
 make hw-load HW_FAMILY=rp2350 HW_MEMORY=flash           # load and verify over SSH/OpenOCD
 make hw-smoke                                           # load, then check the tick rate against wall time
 make hw-smoke HW_FAMILY=rp2350 HW_BOARD=../hardware-evaluator/boards/PROBE00000000001.toml HW_MEMORY=flash

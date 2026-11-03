@@ -183,3 +183,11 @@ def test_esp32c6_sram_image_lies_in_usable_hp_sram(images):
     )
     assert sram.entry == ESP32C6_SRAM_START
     assert sram.holds(sram.entry)
+    esp_wiring = (REPO / "build" / "esp32c6" / "src" / "gen" / "wiring_gen.c").read_text(
+        encoding="utf-8"
+    )
+    rp_wiring = (REPO / "build" / "rp2350" / "src" / "gen" / "wiring_gen.c").read_text(
+        encoding="utf-8"
+    )
+    assert "const hal_signal WIRING_LED_STATUS = {8U," in esp_wiring
+    assert "const hal_signal WIRING_LED_STATUS = {25U," in rp_wiring

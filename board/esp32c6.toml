@@ -1,10 +1,12 @@
-# Raspberry Pi Pico (RP2040) demo wiring. Regenerate with `make gen`.
+# ESP32-C6 demo wiring.
 [board]
-name = "pico"
+name = "esp32c6"
+family = "esp32c6"
+probe_serial = "02:00:00:00:00:02"
 
 [[signals]]
-name = "LED_STATUS"   # onboard LED (Pico, not Pico W)
-pin = 25
+name = "LED_STATUS"
+pin = 8
 dir = "out"
 active = "high"
 
@@ -15,8 +17,8 @@ dir = "out"
 active = "high"
 
 [[signals]]
-name = "BUTTON_USER"  # push button to GND
-pin = 15
+name = "BUTTON_USER"
+pin = 9
 dir = "in"
 active = "low"
 pull = "up"

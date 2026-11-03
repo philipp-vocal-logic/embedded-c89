@@ -32,7 +32,8 @@
 #define ESP32C6_SYSTIMER_US_SHIFT 4U
 #define ESP32C6_SYSTIMER_HIGH_SHIFT 28U
 
-/* IO_MUX pad registers: MCU_SEL = 1 selects direct GPIO function. */
+/* IO_MUX pad registers: MCU_SEL = 1 selects direct GPIO function (GPIO0..GPIO30). */
+#define ESP32C6_GPIO_PIN_COUNT 31U
 #define ESP32C6_IO_MUX_BASE 0x60090000U
 #define ESP32C6_IO_MUX_PAD(pin) (ESP32C6_IO_MUX_BASE + 0x04U + (4U * (hal_u32)(pin)))
 #define ESP32C6_IO_MUX_FUNCTION_GPIO ((hal_u32)0x1000U)
