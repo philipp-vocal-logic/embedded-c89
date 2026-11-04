@@ -1,7 +1,7 @@
 #include "wiring/wiring.h"
 
 /* The generated task table must fit the static scheduler. */
-typedef char wiring_check_tasks[(WIRING_TASK_COUNT <= SCHED_MAX_TASKS) ? 1 : -1];
+typedef char wiring_check_tasks[(WIRING_TASK_COUNT <= SCHEDULER_MAX_TASKS) ? 1 : -1];
 
 hal_status wiring_init(void)
 {

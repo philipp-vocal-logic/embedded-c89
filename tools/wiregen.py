@@ -159,13 +159,13 @@ def to_board(raw: dict) -> Board:
 
 def _render_header(board: Board, banner: str) -> str:
     lines = [banner, "#ifndef WIRING_GEN_H", "#define WIRING_GEN_H", ""]
-    lines += ['#include "hal/hal_signal.h"', '#include "sched/sched.h"', ""]
+    lines += ['#include "hal/hal_signal.h"', '#include "scheduler/scheduler.h"', ""]
     lines.append(f"#define WIRING_SIGNAL_COUNT {len(board.signals)}U")
     lines.append(f"#define WIRING_TASK_COUNT {len(board.tasks)}U")
     lines.append("")
     lines += [f"extern const hal_signal WIRING_{s.name};" for s in board.signals]
     lines.append("extern const hal_signal *const WIRING_SIGNALS[WIRING_SIGNAL_COUNT];")
-    lines.append("extern const sched_task WIRING_TASKS[WIRING_TASK_COUNT];")
+    lines.append("extern const scheduler_task WIRING_TASKS[WIRING_TASK_COUNT];")
     return "\n".join([*lines, "", "#endif /* WIRING_GEN_H */", ""])
 
 
@@ -176,7 +176,7 @@ def _render_source(board: Board, banner: str) -> str:
         lines.append(f"const hal_signal WIRING_{s.name} = {{{fields}}};")
     lines += ["", "const hal_signal *const WIRING_SIGNALS[WIRING_SIGNAL_COUNT] = {"]
     lines += [f"    &WIRING_{s.name}," for s in board.signals]
-    lines += ["};", "", "const sched_task WIRING_TASKS[WIRING_TASK_COUNT] = {"]
+    lines += ["};", "", "const scheduler_task WIRING_TASKS[WIRING_TASK_COUNT] = {"]
     for t in board.tasks:
         lines.append(f"    {{{t.period_ms}U, {t.offset_ms}U, &app_{t.name}_run}},")
     return "\n".join([*lines, "};", ""])

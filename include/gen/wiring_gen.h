@@ -3,7 +3,7 @@
 #define WIRING_GEN_H
 
 #include "hal/hal_signal.h"
-#include "sched/sched.h"
+#include "scheduler/scheduler.h"
 
 #define WIRING_SIGNAL_COUNT 3U
 #define WIRING_TASK_COUNT 2U
@@ -12,6 +12,6 @@ extern const hal_signal WIRING_LED_STATUS;
 extern const hal_signal WIRING_LED_USER;
 extern const hal_signal WIRING_BUTTON_USER;
 extern const hal_signal *const WIRING_SIGNALS[WIRING_SIGNAL_COUNT];
-extern const sched_task WIRING_TASKS[WIRING_TASK_COUNT];
+extern const scheduler_task WIRING_TASKS[WIRING_TASK_COUNT];
 
 #endif /* WIRING_GEN_H */

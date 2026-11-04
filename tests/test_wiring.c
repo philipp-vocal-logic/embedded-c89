@@ -26,8 +26,8 @@ static void test_init_configures_every_signal(void)
 /* @trace("REQ-WIRING") */
 static void test_task_table_is_schedulable(void)
 {
-    TEST_ASSERT_TRUE(WIRING_TASK_COUNT <= SCHED_MAX_TASKS);
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, sched_init(WIRING_TASKS, WIRING_TASK_COUNT, 0U));
+    TEST_ASSERT_TRUE(WIRING_TASK_COUNT <= SCHEDULER_MAX_TASKS);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, scheduler_init(WIRING_TASKS, WIRING_TASK_COUNT, 0U));
 }
 
 /* @trace("REQ-WIRING") */

@@ -12,7 +12,7 @@ const hal_signal *const WIRING_SIGNALS[WIRING_SIGNAL_COUNT] = {
     &WIRING_BUTTON_USER,
 };
 
-const sched_task WIRING_TASKS[WIRING_TASK_COUNT] = {
+const scheduler_task WIRING_TASKS[WIRING_TASK_COUNT] = {
     {500U, 0U, &app_heartbeat_run},
     {10U, 1U, &app_button_run},
 };
