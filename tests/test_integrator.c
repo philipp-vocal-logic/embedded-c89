@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/integrator.h"
+#include "control/integrator.h"
 
 static integrator_state integrator;
 

@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/hysteresis_regulator.h"
+#include "control/hysteresis_regulator.h"
 
 static hysteresis_regulator regulator;
 

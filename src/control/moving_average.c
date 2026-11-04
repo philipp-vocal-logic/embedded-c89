@@ -1,4 +1,4 @@
-#include "support/moving_average.h"
+#include "control/moving_average.h"
 #include "support/dsp_math.h"
 
 static void clear_average_history(moving_average *filter)

@@ -1,4 +1,4 @@
-#include "support/pid_regulator.h"
+#include "control/pid_regulator.h"
 #include "support/dsp_math.h"
 
 static hal_i32 compute_integral_step(hal_i32 deviation, const pid_config *config)

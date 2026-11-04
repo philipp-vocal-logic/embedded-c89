@@ -1,4 +1,4 @@
-#include "support/median3_filter.h"
+#include "control/median3_filter.h"
 
 static hal_i32 median_of_three(hal_i32 first, hal_i32 second, hal_i32 third)
 {

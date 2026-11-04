@@ -1,4 +1,4 @@
-#include "support/ema_filter.h"
+#include "control/ema_filter.h"
 #include "support/dsp_math.h"
 
 hal_status ema_filter_init(ema_filter *filter, hal_u32 alpha_q8)

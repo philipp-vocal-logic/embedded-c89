@@ -1,4 +1,4 @@
-#include "support/hysteresis_regulator.h"
+#include "control/hysteresis_regulator.h"
 
 hal_status hysteresis_init(
     hysteresis_regulator *regulator,

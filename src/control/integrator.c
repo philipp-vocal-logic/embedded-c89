@@ -1,4 +1,4 @@
-#include "support/integrator.h"
+#include "control/integrator.h"
 #include "support/dsp_math.h"
 
 hal_status integrator_init(

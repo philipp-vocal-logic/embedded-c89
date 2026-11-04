@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/median3_filter.h"
+#include "control/median3_filter.h"
 
 static median3_filter filter;
 

@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/moving_average.h"
+#include "control/moving_average.h"
 
 static moving_average filter;
 

@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/pid_regulator.h"
+#include "control/pid_regulator.h"
 
 static const pid_config standard_config = {256, 128, 256, 1000U, -100, 100};
 static pid_controller pid;

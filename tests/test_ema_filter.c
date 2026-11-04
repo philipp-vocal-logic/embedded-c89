@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/ema_filter.h"
+#include "control/ema_filter.h"
 
 static ema_filter ema;
 
