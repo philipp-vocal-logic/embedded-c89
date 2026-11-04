@@ -1,4 +1,4 @@
-#include "support/parameter_store.h"
+#include "service/parameter_store.h"
 #include "support/crc16.h"
 
 static hal_bool is_valid_specification(const parameter_specification *specifications, hal_u8 index)

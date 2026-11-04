@@ -3,8 +3,8 @@
 #define DLT_RPC_H
 
 #include "hal/hal_types.h"
-#include "support/dlt_logger.h"
-#include "support/dlt_ringbuffer.h"
+#include "service/dlt_logger.h"
+#include "service/dlt_ringbuffer.h"
 
 #define DLT_RPC_MAX_FLAGS 4U
 #define DLT_RPC_SERVICE_SWITCH_MODE 0x0301U

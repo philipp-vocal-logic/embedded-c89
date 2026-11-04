@@ -1,6 +1,6 @@
 #include "min_test.h"
-#include "support/dlt_logger.h"
-#include "support/dlt_ringbuffer.h"
+#include "service/dlt_logger.h"
+#include "service/dlt_ringbuffer.h"
 
 static dlt_ringbuffer ring;
 

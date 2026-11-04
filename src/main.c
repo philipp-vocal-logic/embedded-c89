@@ -1,7 +1,7 @@
 /* Target entry: wire the board, bind the application, run the scheduler. */
 #include "app/app.h"
 #include "hal/hal_tick.h"
-#include "sched/sched.h"
+#include "scheduler/scheduler.h"
 #include "wiring/wiring.h"
 
 static dlt_ringbuffer trace_ringbuffer;
@@ -42,7 +42,7 @@ static hal_bool start(void)
         if ((wiring_init() == HAL_OK) && (app_heartbeat_init(&WIRING_LED_STATUS) == HAL_OK) &&
             (app_button_init(&WIRING_BUTTON_USER, &WIRING_LED_USER) == HAL_OK) &&
             (dlt_ringbuffer_count(&trace_ringbuffer) > 0U) &&
-            (sched_init(WIRING_TASKS, WIRING_TASK_COUNT, hal_tick_now_ms()) == HAL_OK))
+            (scheduler_init(WIRING_TASKS, WIRING_TASK_COUNT, hal_tick_now_ms()) == HAL_OK))
         {
             started = HAL_TRUE;
         }
@@ -59,7 +59,7 @@ int main(void)
         {
             hal_u32 now_ms = hal_tick_now_ms();
             (void)dlt_rpc_poll(&trace_rpc, &rpc_ringbuffer, now_ms);
-            sched_poll(now_ms);
+            scheduler_poll(now_ms);
         }
     }
 }

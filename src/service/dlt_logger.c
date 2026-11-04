@@ -1,4 +1,4 @@
-#include "support/dlt_logger.h"
+#include "service/dlt_logger.h"
 
 /* HTYP: UEH (0x01) | WEID (0x04) | WTMS (0x10) | version 1 (0x20), little-endian payload. */
 #define DLT_HTYP_STANDARD 0x35U

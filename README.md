@@ -6,24 +6,25 @@ Strict ANSI C (C89) embedded scaffold for **RP2040** (Cortex-M0+), **RP2350** (C
 
 ```
 main ──> wiring (generated) ──> app ──> hal <── port/host    (fake, tests)
-  ├────> sched ───────────────────────> hal <── port/rp2040  (registers)
-  ├───────────────────────────────────> hal <── port/rp2350  (registers)
-  ├───────────────────────────────────> hal <── port/esp32c6 (registers)
-  └────> support ─────────────────────> hal/hal_types.h
+  ├────> scheduler ───────────────────> hal <── port/rp2040  (registers)
+  ├────> service ──> support ─────────> hal <── port/rp2350  (registers)
+  └────> control ──> support ─────────> hal <── port/esp32c6 (registers)
 ```
 
 | Layer | Path | Responsibility |
 |---|---|---|
 | hal | `include/hal`, `src/hal` | `hal_gpio` (pin I/O), `hal_tick` (wrapping ms), `hal_signal` (active-level mapping), `hal_output_fn` (byte sink), scaled SI constants (`HAL_MS_PER_SECOND`, `HAL_US_PER_MS`, `HAL_DLT_TICKS_PER_MS`) |
-| support | `include/support`, `src/support` | Single-concern deterministic C89 building blocks: Q8/saturating `dsp_math`, `ring_queue`, `lifo_stack`, digital `filter` stages (`ema_filter`, `moving_average`, `median3_filter`), anti-windup `integrator`, `crc16`, `parameter_store`, `dlt_logger`, `dlt_ringbuffer`, `dlt_rpc` and `regulator` stages (`pid_regulator`, `hysteresis_regulator`) |
+| support | `include/support`, `src/support` | Foundational stateless primitives and generic containers: Q8/saturating `dsp_math`, `crc16`, `ring_queue` and `lifo_stack` |
+| control | `include/control`, `src/control` | Reusable signal-conditioning `filter` stages (`ema_filter`, `moving_average`, `median3_filter`), anti-windup `integrator` and closed-loop `regulator` stages (`pid_regulator`, `hysteresis_regulator`) |
+| service | `include/service`, `src/service` | Cross-cutting runtime services: `parameter_store`, `dlt_logger`, `dlt_ringbuffer` and `dlt_rpc` |
 | port | `src/port/host`, `src/port/rp2040`, `src/port/rp2350`, `src/port/esp32c6` | Link-time HAL implementations: host fake with fault injection, RP2040, RP2350 and ESP32-C6 bare-metal GPIO and tick ports |
 | app | `include/app`, `src/app` | `heartbeat` (toggle LED) and `button` (millisecond-derived debounce, mirror to LED) with DLT internal state tracing and flag-latched RPC manual control; signals and logger injected by `main` |
-| sched | `include/sched`, `src/sched` | Static cooperative scheduler: constant task table, millisecond period/offset, wrap-safe, overrun counter |
+| scheduler | `include/scheduler`, `src/scheduler` | Static cooperative scheduler: constant task table, millisecond period/offset, wrap-safe, overrun counter |
 | wiring | `board/*.toml` → `include/gen`, `src/gen` (`build/<family>/*/gen` for cross builds) | Generated signal and task tables, `wiring_init()` |
 
 Layering and the embedded subset (no heap, stdio, floating point, `goto`) are enforced by `arch.toml`; MISRA C:2012 via `cppcheck --addon=misra` with documented deviations in `.cppcheck-suppressions`.
 
-## Support Library Modules
+## Support, Control and Service Modules
 
 - **`dsp_math`**: Saturating 32-bit addition/subtraction/multiplication/absolute value and Q8 fixed-point multiplication (`HAL_I32_MIN`..`HAL_I32_MAX` without signed overflow UB), range clamping, symmetric deadband, slew-rate limiting and Q8 linear interpolation.
 - **`ring_queue`**: Fixed-capacity static FIFO circular queue with wrap-around and explicit `HAL_ERR_FULL` / `HAL_ERR_EMPTY` reporting.

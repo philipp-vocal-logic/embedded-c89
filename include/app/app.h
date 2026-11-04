@@ -3,7 +3,7 @@
 #define APP_H
 
 #include "hal/hal_signal.h"
-#include "support/dlt_rpc.h"
+#include "service/dlt_rpc.h"
 
 /* Unified millisecond timing for button sampling and debounce window. */
 #define APP_BUTTON_PERIOD_MS 10U

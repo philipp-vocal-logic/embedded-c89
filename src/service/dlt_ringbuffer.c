@@ -1,4 +1,4 @@
-#include "support/dlt_ringbuffer.h"
+#include "service/dlt_ringbuffer.h"
 
 static dlt_ringbuffer *active_ring = HAL_NULL;
 

@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/dlt_logger.h"
+#include "service/dlt_logger.h"
 
 static const hal_u8 ecu_id[DLT_ID_LENGTH] = {(hal_u8)'P', (hal_u8)'I', (hal_u8)'C', (hal_u8)'O'};
 static const hal_u8 app_id[DLT_ID_LENGTH] = {(hal_u8)'C', (hal_u8)'T', (hal_u8)'R', (hal_u8)'L'};

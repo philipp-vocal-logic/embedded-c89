@@ -1,4 +1,4 @@
-#include "support/dlt_rpc.h"
+#include "service/dlt_rpc.h"
 
 static hal_bool is_rpc_ready(const dlt_rpc *rpc)
 {

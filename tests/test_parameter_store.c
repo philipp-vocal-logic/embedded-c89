@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/parameter_store.h"
+#include "service/parameter_store.h"
 
 static const parameter_specification valid_specifications[2] = {
     {1U, -50, 50, 0},

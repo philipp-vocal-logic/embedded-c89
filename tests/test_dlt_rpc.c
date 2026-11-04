@@ -1,5 +1,5 @@
 #include "min_test.h"
-#include "support/dlt_rpc.h"
+#include "service/dlt_rpc.h"
 
 static const hal_u8 ecu_id[DLT_ID_LENGTH] = {(hal_u8)'E', (hal_u8)'C', (hal_u8)'U', (hal_u8)'1'};
 static const hal_u8 app_id[DLT_ID_LENGTH] = {(hal_u8)'A', (hal_u8)'P', (hal_u8)'P', (hal_u8)'1'};
