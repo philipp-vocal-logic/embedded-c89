@@ -26,8 +26,11 @@ RP2350_DIR := src/port/rp2350
 ESP32C6_DIR := src/port/esp32c6
 
 SUPPORT_SRC := $(sort $(wildcard src/support/*.c))
-LOGIC_SRC := src/hal/hal_signal.c src/sched/sched.c src/app/app_heartbeat.c \
-             src/app/app_button.c src/wiring/wiring.c $(SUPPORT_SRC)
+CONTROL_SRC := $(sort $(wildcard src/control/*.c))
+SERVICE_SRC := $(sort $(wildcard src/service/*.c))
+LOGIC_SRC := src/hal/hal_signal.c src/scheduler/scheduler.c src/app/app_heartbeat.c \
+             src/app/app_button.c src/wiring/wiring.c \
+             $(SUPPORT_SRC) $(CONTROL_SRC) $(SERVICE_SRC)
 CORE_SRC := $(LOGIC_SRC) src/gen/wiring_gen.c
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
 COV_SRC := $(LOGIC_SRC) src/port/host/fake_port.c

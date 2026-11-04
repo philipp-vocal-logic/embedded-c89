@@ -82,3 +82,8 @@ forbidden_terms = ["msec"]
 term = "saturation"
 definition = "Clamping an arithmetic result to the representable minimum or maximum bound instead of wrapping on overflow."
 forbidden_terms = ["wraparound_clamp", "rollover_clamp"]
+
+[[terms]]
+term = "service"
+definition = "Cross-cutting runtime component providing diagnostic logging, remote procedure calls or validated configuration storage."
+forbidden_terms = ["middleware", "daemon"]

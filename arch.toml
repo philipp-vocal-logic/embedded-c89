@@ -1,32 +1,49 @@
-# Layering: main -> wiring -> app -> hal ; sched -> hal ; support -> hal ; ports implement hal.
+# Layering: main -> wiring -> app -> hal ; scheduler -> hal ; service -> support -> hal ;
+# control -> support -> hal ; ports implement hal.
 [[rules]]
 files = ["include/hal/*.h", "src/hal/*.c"]
-forbid = ['#\s*include\s+"(app|sched|support|wiring|gen|port)/']
-fix = "hal is the lowest layer: it must not include app, sched, support, wiring, gen or port headers."
+forbid = ['#\s*include\s+"(app|scheduler|support|control|service|wiring|gen|port)/']
+fix = "hal is the lowest layer: it must not include app, scheduler, support, control, service, wiring, gen or port headers."
 
 [[rules]]
 files = ["include/support/*.h", "src/support/*.c"]
-forbid = ['#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|app|sched|wiring|gen|port)']
-fix = "support only depends on hal/hal_types.h and other support headers."
+forbid = [
+    '#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|control|service|scheduler|app|wiring|gen|port)/',
+    '^\s*static\b[^;()]*;',
+]
+fix = "support primitives and containers only depend on hal/hal_types.h and must not hold static state."
 
 [[rules]]
-files = ["include/sched/*.h", "src/sched/*.c"]
-forbid = ['#\s*include\s+"(app|support|wiring|gen|port)/']
-fix = "sched only depends on hal types; tasks are injected as a table by wiring."
+files = ["include/control/*.h", "src/control/*.c"]
+forbid = [
+    '#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|service|scheduler|app|wiring|gen|port)/',
+    '^\s*static\b[^;()]*;',
+]
+fix = "control filters and regulators only depend on hal/hal_types.h, support and control headers without static state."
+
+[[rules]]
+files = ["include/service/*.h", "src/service/*.c"]
+forbid = ['#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|control|scheduler|app|wiring|gen|port)/']
+fix = "service modules only depend on hal/hal_types.h, support and other service headers."
+
+[[rules]]
+files = ["include/scheduler/*.h", "src/scheduler/*.c"]
+forbid = ['#\s*include\s+"(app|support|control|service|wiring|gen|port)/']
+fix = "scheduler only depends on hal types; tasks are injected as a table by wiring."
 
 [[rules]]
 files = ["include/app/*.h", "src/app/*.c"]
-forbid = ['#\s*include\s+"(sched|wiring|gen|port)/']
+forbid = ['#\s*include\s+"(scheduler|wiring|gen|port)/']
 fix = "app is pure logic on hal_signal; signals are injected by main, never looked up from wiring or ports."
 
 [[rules]]
 files = ["include/wiring/*.h", "src/wiring/*.c", "include/gen/*.h", "src/gen/*.c"]
-forbid = ['#\s*include\s+"(port|support)/']
-fix = "wiring and gen bind signals and tasks to hal, sched and app without depending on port or support."
+forbid = ['#\s*include\s+"(port|support|control|service)/']
+fix = "wiring and gen bind signals and tasks to hal, scheduler and app without depending on port, support, control or service."
 
 [[rules]]
 files = ["include/port/*.h", "src/port/*/*.c", "src/port/*/*.h"]
-forbid = ['#\s*include\s+"(app|sched|support|wiring|gen)/']
+forbid = ['#\s*include\s+"(app|scheduler|support|control|service|wiring|gen)/']
 fix = "Ports only implement the HAL interface and must not depend on higher layers."
 
 [[rules]]
