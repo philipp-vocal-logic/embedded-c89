@@ -1,14 +1,14 @@
 #include "app/app.h"
+#include "control/debounce_filter.h"
 #include "hal/hal_tick.h"
 
 static const hal_signal *button_input = HAL_NULL;
 static const hal_signal *button_led = HAL_NULL;
 static dlt_logger *button_logger = HAL_NULL;
 static dlt_rpc *button_rpc = HAL_NULL;
-static hal_bool button_candidate = HAL_FALSE;
+static debounce_filter button_filter;
 static hal_bool button_stable = HAL_FALSE;
 static hal_bool button_manual_pressed = HAL_FALSE;
-static hal_u8 button_samples = 0U;
 static hal_u32 button_failures = 0U;
 
 static void log_button_event(
@@ -43,11 +43,10 @@ hal_status app_button_init(const hal_signal *button, const hal_signal *led)
     hal_status status = HAL_ERR_ARG;
     button_input = HAL_NULL;
     button_led = HAL_NULL;
-    button_candidate = HAL_FALSE;
     button_stable = HAL_FALSE;
     button_manual_pressed = HAL_FALSE;
-    button_samples = 0U;
     button_failures = 0U;
+    (void)debounce_init(&button_filter, APP_DEBOUNCE_SAMPLES, HAL_FALSE);
     if ((button != HAL_NULL) && (led != HAL_NULL))
     {
         status = hal_signal_set(led, HAL_FALSE);
@@ -91,31 +90,16 @@ static hal_status read_button_level(hal_bool *pressed_out)
     return status;
 }
 
-static void accept_sample(hal_bool pressed)
+static void apply_stable(hal_bool candidate_stable)
 {
-    if (pressed != button_candidate)
+    if (candidate_stable != button_stable)
     {
-        button_candidate = pressed;
-        button_samples = 1U;
-    }
-    else
-    {
-        button_samples = (button_samples < APP_DEBOUNCE_SAMPLES)
-                             ? (hal_u8)(button_samples + 1U)
-                             : button_samples;
-    }
-}
-
-static void apply_stable(void)
-{
-    if ((button_samples >= APP_DEBOUNCE_SAMPLES) && (button_candidate != button_stable))
-    {
-        if (hal_signal_set(button_led, button_candidate) == HAL_OK)
+        if (hal_signal_set(button_led, candidate_stable) == HAL_OK)
         {
             hal_i32 arguments[2];
-            button_stable = button_candidate;
+            button_stable = candidate_stable;
             arguments[0] = (hal_i32)button_stable;
-            arguments[1] = (hal_i32)button_samples;
+            arguments[1] = (hal_i32)button_filter.consecutive_samples;
             log_button_event(DLT_SEVERITY_INFO, APP_TRACE_BUTTON_STATE, arguments, 2U);
         }
         else
@@ -133,14 +117,26 @@ void app_button_run(void)
     {
         /* Unknown level: count the fault and restart debouncing. */
         button_failures++;
-        button_samples = 0U;
+        (void)debounce_reset(&button_filter);
         log_button_fault();
     }
     else
     {
-        accept_sample(pressed);
-        apply_stable();
+        hal_bool candidate_stable = HAL_FALSE;
+        (void)debounce_step(&button_filter, pressed, &candidate_stable);
+        apply_stable(candidate_stable);
     }
+}
+
+hal_status app_button_state(hal_bool *pressed_out)
+{
+    hal_status status = HAL_ERR_ARG;
+    if ((pressed_out != HAL_NULL) && (button_input != HAL_NULL))
+    {
+        *pressed_out = button_stable;
+        status = HAL_OK;
+    }
+    return status;
 }
 
 hal_u32 app_button_errors(void)

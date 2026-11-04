@@ -34,6 +34,7 @@ hal_status app_button_init(const hal_signal *button, const hal_signal *led);
 void app_button_trace(dlt_logger *logger);
 void app_button_control(dlt_rpc *rpc);
 void app_button_run(void);
+hal_status app_button_state(hal_bool *pressed_out);
 hal_u32 app_button_errors(void);
 
 #endif /* APP_H */
