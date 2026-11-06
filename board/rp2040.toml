@@ -2,6 +2,7 @@
 [board]
 name = "rp2040"
 family = "rp2040"
+variant = "pico"
 probe_serial = "PROBE00000000002"
 
 [[signals]]

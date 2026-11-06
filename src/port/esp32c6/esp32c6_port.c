@@ -4,7 +4,7 @@
 
 static hal_u32 tick_last_us = 0U;
 static hal_u32 tick_rest_us = 0U;
-static hal_u32 tick_ms = 0U;
+static volatile hal_u32 tick_ms = 0U;
 
 static void write_protected(hal_u32 protect_address, hal_u32 target_address, hal_u32 word)
 {
@@ -135,10 +135,12 @@ void hal_tick_init(void)
 
 hal_u32 hal_tick_now_ms(void)
 {
-    hal_u32 now_us = read_timer_us();
+    const hal_u32 now_us = read_timer_us();
+    hal_u32 next_ms = tick_ms;
     tick_rest_us += now_us - tick_last_us;
     tick_last_us = now_us;
-    tick_ms += tick_rest_us / HAL_US_PER_MS;
+    next_ms += tick_rest_us / HAL_US_PER_MS;
     tick_rest_us %= HAL_US_PER_MS;
-    return tick_ms;
+    tick_ms = next_ms;
+    return next_ms;
 }

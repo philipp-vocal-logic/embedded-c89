@@ -4,7 +4,7 @@
 
 static hal_u32 tick_last_us = 0U;
 static hal_u32 tick_rest_us = 0U;
-static hal_u32 tick_ms = 0U;
+static volatile hal_u32 tick_ms = 0U;
 
 static void wait_for_bits(hal_u32 address, hal_u32 mask)
 {
@@ -63,7 +63,7 @@ static hal_u32 pad_bits(hal_dir dir, hal_pull pull)
 hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
 {
     hal_status status = HAL_ERR_PIN;
-    if (pin < HAL_GPIO_PIN_COUNT)
+    if (pin < RP2350_GPIO_PIN_COUNT)
     {
         const hal_u32 mask = pin_mask(pin);
         release_reset(RP2350_RESET_IO_BANK0 | RP2350_RESET_PADS_BANK0);
@@ -86,7 +86,7 @@ hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
 hal_status hal_gpio_write(hal_u8 pin, hal_bool high)
 {
     hal_status status = HAL_ERR_PIN;
-    if (pin < HAL_GPIO_PIN_COUNT)
+    if (pin < RP2350_GPIO_PIN_COUNT)
     {
         if (high == HAL_FALSE)
         {
@@ -108,7 +108,7 @@ hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
     {
         status = HAL_ERR_ARG;
     }
-    else if (pin < HAL_GPIO_PIN_COUNT)
+    else if (pin < RP2350_GPIO_PIN_COUNT)
     {
         *high = ((RP2350_REGISTER(RP2350_SIO_GPIO_IN) & (pin_mask(pin))) != 0U) ? HAL_TRUE
                                                                                 : HAL_FALSE;
@@ -136,10 +136,12 @@ void hal_tick_init(void)
  * Must be called at least once per ~71 minutes (true for any polling loop). */
 hal_u32 hal_tick_now_ms(void)
 {
-    hal_u32 now_us = RP2350_REGISTER(RP2350_TIMER0_RAWL);
+    const hal_u32 now_us = RP2350_REGISTER(RP2350_TIMER0_RAWL);
+    hal_u32 next_ms = tick_ms;
     tick_rest_us += now_us - tick_last_us;
     tick_last_us = now_us;
-    tick_ms += tick_rest_us / HAL_US_PER_MS;
+    next_ms += tick_rest_us / HAL_US_PER_MS;
     tick_rest_us %= HAL_US_PER_MS;
-    return tick_ms;
+    tick_ms = next_ms;
+    return next_ms;
 }

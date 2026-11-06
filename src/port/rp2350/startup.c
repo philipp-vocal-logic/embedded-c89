@@ -1,4 +1,4 @@
-/* Minimal Cortex-M0+ startup: vector table, .data copy, .bss clear, main(). */
+/* Minimal Cortex-M33 startup: vector table, .data copy, .bss clear, main(). */
 #include "hal/hal_types.h"
 
 typedef void (*rp2350_handler)(void);

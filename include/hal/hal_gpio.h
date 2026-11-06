@@ -1,11 +1,11 @@
-/* Physical GPIO interface; bound at link time to port/host or port/rp2040. */
+/* Physical GPIO interface; bound at link time to port/host or target port. */
 #ifndef HAL_GPIO_H
 #define HAL_GPIO_H
 
 #include "hal/hal_types.h"
 
-/* RP2040 user bank 0 exposes GP0..GP29. */
-#define HAL_GPIO_PIN_COUNT 30U
+/* Upper bound of user GPIO pins across supported families (RP2040/RP2350: 30, ESP32-C6: 31). */
+#define HAL_GPIO_PIN_COUNT 31U
 
 typedef enum
 {

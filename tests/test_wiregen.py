@@ -114,6 +114,7 @@ def test_esp32c6_pin_30_and_family_board_generation(tmp_path):
         ('name = "heartbeat"', 'name = "Heart-beat"', "name must match"),
         ('name = "min"', 'name = ""', "board: name must be a non-empty string"),
         ('name = "min"', 'name = "min"\nfamily = "avr"', "board: family must be one of"),
+        ('name = "min"', 'name = "min"\nvariant = "bad variant"', "board: variant"),
         ('name = "min"', 'name = "min"\nprobe_serial = "bad serial"', "board: probe_serial"),
         ('name = "min"', 'name = "min"\nvendor = "x"', "board: unknown key 'vendor'"),
     ],
