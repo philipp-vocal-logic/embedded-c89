@@ -46,14 +46,16 @@ make gen-check   # verify committed generated files are up to date
 
 ## Hardware
 
-`make cross` builds `build/{rp2040,rp2350}/{flash,sram}/firmware.elf` and `build/esp32c6/sram/firmware.elf`.
+`make cross` builds `build/{rp2040,rp2350}/{flash,sram}/firmware.elf` and `build/esp32c6/sram/firmware.elf` with full DWARF debug symbols (`-g`).
 
-Lab targets use a sibling checkout of `../embedded-control` (override `HW_FAMILY`, `HW_MEMORY`, `HW_BOARD`, `HW_HOST`, `HW_SECONDS`, `HW_SERVICE`, `HW_ARGS`):
+Lab targets drive `openocd`/`openocd-rpi`/`openocd-esp32`, `nm`, and `tools/dlt_codec.py` directly over SSH (override `HW_FAMILY`, `HW_MEMORY`, `HW_BOARD`, `HW_HOST`, `HW_SECONDS`, `HW_SERVICE`, `HW_ARGS`):
 
 ```bash
 make hw-check    # validate board wiring and ELF image segments/entry/headers
 make hw-load     # load image onto target via OpenOCD
 make hw-smoke    # load image and verify tick rate against wall clock
-make hw-trace    # read DLT ringbuffer frames from running target via OpenOCD
-make hw-rpc      # send a DLT RPC command and read the response via OpenOCD
+make hw-trace    # read DLT ringbuffer frames from running target via OpenOCD + dlt_codec.py
+make hw-rpc      # send a DLT RPC command and read the response via OpenOCD + dlt_codec.py
 ```
+
+For lab board manifests (`boards/*.toml`), reusable OpenOCD quirk/boot configs (`openocd/*.cfg`), and direct `openocd`, `gdb-multiarch`, `readelf`, `nm`, and `stty` recipes across `lab-host-01` and `lab-host-02`, see [`../embedded-control/AGENTS.md`](../embedded-control/AGENTS.md).

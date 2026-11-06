@@ -1,24 +1,93 @@
-"""Verify cross-built RP2040, RP2350 and ESP32-C6 images via embedded-control."""
+"""Verify cross-built RP2040, RP2350 and ESP32-C6 ELF32 images and boot headers."""
 
 from __future__ import annotations
 
+import struct
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from embedded_control.loader import (
-    Image,
-    check_crc32_mpeg2,
-    check_rp2040_boot2,
-    check_target,
-    parse_image,
-)
 from trace_check import trace
 
+import wiregen
+
 REPO = Path(__file__).resolve().parents[1]
-FLASH_START = 0x10000000
-SRAM_START = 0x20000000
-ESP32C6_SRAM_START = 0x40800000
+FLASH_START, RP2040_FLASH_END = 0x10000000, 0x10200000
+RP2350_FLASH_END = 0x10400000
+SRAM_START, RP2040_SRAM_END = 0x20000000, 0x20042000
+RP2350_SRAM_END = 0x20082000
+ESP32C6_SRAM_START, ESP32C6_SRAM_END = 0x40800000, 0x4086E000
+EM_ARM, EM_RISCV, ET_EXEC, SEGMENT_LOAD = 40, 243, 2, 1
+ELF_HEADER = struct.Struct("<16sHHIIIIIHHHHHH")
+PROGRAM_HEADER = struct.Struct("<IIIIIIII")
+RP2350_BLOCK_START = struct.pack("<I", 0xFFFFDED3)
+RP2350_BLOCK_END = struct.pack("<I", 0xAB123579)
+
+
+@dataclass(frozen=True)
+class Segment:
+    address: int
+    content: bytes
+
+    @property
+    def end(self) -> int:
+        return self.address + len(self.content)
+
+
+@dataclass(frozen=True)
+class Image:
+    machine: int
+    entry: int
+    segments: tuple[Segment, ...]
+
+
+def check_crc32_mpeg2(raw: bytes) -> int:
+    """Return the non-reflected CRC32/MPEG-2 used by the RP2040 boot2 block."""
+    crc = 0xFFFFFFFF
+    for byte in raw:
+        crc ^= byte << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04C11DB7) if crc & 0x80000000 else crc << 1
+            crc &= 0xFFFFFFFF
+    return crc
+
+
+def check_rp2040_boot2(head: bytes) -> str | None:
+    """Return None when head starts with a 256-byte boot2 block with a valid CRC32."""
+    if len(head) < 256 or check_crc32_mpeg2(head[:252]) != struct.unpack_from("<I", head, 252)[0]:
+        return "rp2040 boot2 block at flash start is missing or has an invalid CRC32"
+    return None
+
+
+def parse_image(raw: bytes) -> Image:
+    """Parse a 32-bit little-endian ELF executable into loadable segments."""
+    assert raw[:6] == b"\x7fELF\x01\x01"
+    _, elf_type, machine, _, entry, phoff, _, _, _, phentsize, phnum, *_ = ELF_HEADER.unpack_from(
+        raw
+    )
+    assert elf_type == ET_EXEC and phentsize == PROGRAM_HEADER.size
+    segments: list[Segment] = []
+    for index in range(phnum):
+        offset = phoff + index * phentsize
+        p_type, p_offset, _, p_paddr, p_filesz, *_ = PROGRAM_HEADER.unpack_from(raw, offset)
+        if p_type == SEGMENT_LOAD and p_filesz > 0:
+            segments.append(Segment(p_paddr, raw[p_offset : p_offset + p_filesz]))
+    return Image(machine, entry, tuple(segments))
+
+
+def _check_cortex_m_vectors(
+    image: Image, vector_address: int, region_start: int, region_end: int, sram_end: int
+) -> None:
+    assert image.machine == EM_ARM and image.segments
+    assert all(seg.address >= region_start and seg.end <= region_end for seg in image.segments)
+    vec_seg = next(seg for seg in image.segments if seg.address <= vector_address < seg.end)
+    stack_pointer, reset_vector = struct.unpack_from(
+        "<II", vec_seg.content, vector_address - vec_seg.address
+    )
+    assert SRAM_START < stack_pointer <= sram_end
+    target_pc = reset_vector & ~1
+    assert any(seg.address <= target_pc < seg.end for seg in image.segments)
 
 
 @pytest.fixture(scope="module")
@@ -59,59 +128,47 @@ def test_flash_boot2_corruption_is_detected(images):
 
 @trace("REQ-IMAGE")
 def test_flash_vector_table_follows_boot2(images):
-    checked = check_target(
-        REPO / "board" / "rp2040.toml",
-        image_path=REPO / "build" / "rp2040" / "flash" / "firmware.elf",
-        memory="flash",
+    assert wiregen.main(["--board", "board/rp2040.toml", "--check"]) == 0
+    _check_cortex_m_vectors(
+        images["flash"], FLASH_START + 256, FLASH_START, RP2040_FLASH_END, RP2040_SRAM_END
     )
-    assert checked.violations == ()
 
 
 @trace("REQ-IMAGE")
 def test_sram_image_lies_entirely_in_sram(images):
-    checked = check_target(
-        REPO / "board" / "rp2040.toml",
-        image_path=REPO / "build" / "rp2040" / "sram" / "firmware.elf",
-        memory="sram",
+    _check_cortex_m_vectors(
+        images["sram"], SRAM_START, SRAM_START, RP2040_SRAM_END, RP2040_SRAM_END
     )
-    assert checked.violations == ()
-    assert min(s.address for s in images["sram"].segments) == SRAM_START
+    assert min(seg.address for seg in images["sram"].segments) == SRAM_START
 
 
 @trace("REQ-IMAGE")
 def test_sram_image_has_no_boot2(images):
-    assert all(s.address != FLASH_START for s in images["sram"].segments)
+    assert all(seg.address != FLASH_START for seg in images["sram"].segments)
 
 
 @trace("REQ-PORT")
 def test_rp2350_flash_image_has_vector_table_and_image_block(images):
-    checked = check_target(
-        REPO / "board" / "rp2350.toml",
-        image_path=REPO / "build" / "rp2350" / "flash" / "firmware.elf",
-        memory="flash",
-    )
-    assert checked.violations == ()
+    image = parse_image((REPO / "build" / "rp2350" / "flash" / "firmware.elf").read_bytes())
+    _check_cortex_m_vectors(image, FLASH_START, FLASH_START, RP2350_FLASH_END, RP2350_SRAM_END)
+    head = image.segments[0].content[:4096]
+    start = head.find(RP2350_BLOCK_START)
+    assert start >= 0 and start % 4 == 0 and head.find(RP2350_BLOCK_END, start) > start
 
 
 @trace("REQ-PORT")
 def test_rp2350_sram_image_lies_entirely_in_sram(images):
-    checked = check_target(
-        REPO / "board" / "rp2350.toml",
-        image_path=REPO / "build" / "rp2350" / "sram" / "firmware.elf",
-        memory="sram",
-    )
-    assert checked.violations == ()
+    image = parse_image((REPO / "build" / "rp2350" / "sram" / "firmware.elf").read_bytes())
+    _check_cortex_m_vectors(image, SRAM_START, SRAM_START, RP2350_SRAM_END, RP2350_SRAM_END)
 
 
 @trace("REQ-PORT")
 def test_esp32c6_sram_image_lies_in_usable_hp_sram(images):
-    checked = check_target(
-        REPO / "board" / "esp32c6.toml",
-        image_path=REPO / "build" / "esp32c6" / "sram" / "firmware.elf",
-        memory="sram",
+    image = parse_image((REPO / "build" / "esp32c6" / "sram" / "firmware.elf").read_bytes())
+    assert image.machine == EM_RISCV and image.entry == ESP32C6_SRAM_START
+    assert all(
+        seg.address >= ESP32C6_SRAM_START and seg.end <= ESP32C6_SRAM_END for seg in image.segments
     )
-    assert checked.violations == ()
-    assert checked.image is not None and checked.image.entry == ESP32C6_SRAM_START
     esp_wiring = (REPO / "build" / "esp32c6" / "src" / "gen" / "wiring_gen.c").read_text(
         encoding="utf-8"
     )

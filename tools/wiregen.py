@@ -14,7 +14,9 @@ from pathlib import Path
 
 PIN_COUNT, MAX_TASKS = 30, 8
 FAMILY_PIN_COUNTS = {"rp2040": 30, "rp2350": 30, "esp32c6": 31}
-BOARD_KEYS = frozenset({"name", "family", "probe_serial", "variant"})
+BOARD_KEYS = frozenset(
+    {"name", "family", "probe_serial", "variant", "host", "uart_device", "recovery_uart_device"}
+)
 SIGNAL_KEYS = frozenset({"name", "pin", "dir", "active", "pull"})
 TASK_KEYS = frozenset({"name", "period_ms", "offset_ms"})
 SIGNAL_NAME = re.compile(r"[A-Z][A-Z0-9_]*\Z")
