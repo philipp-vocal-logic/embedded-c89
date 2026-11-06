@@ -138,21 +138,26 @@ HOST_rp2350 ?= lab-host-01
 HOST_esp32c6 ?= lab-host-02
 HW_BOARD ?= $(BOARD_$(HW_FAMILY))
 BOARD_$(HW_FAMILY) := $(HW_BOARD)
-HW_HOST ?= $(HOST_$(HW_FAMILY))
+board_field = $(shell sed -n 's/^$(1) *= *"\(.*\)"/\1/p' "$(HW_BOARD)")
+HW_HOST ?= $(or $(call board_field,host),$(HOST_$(HW_FAMILY)))
+HW_SERIAL ?= $(call board_field,probe_serial)
+HW_UART ?= $(call board_field,uart_device)
 HW_MEMORY ?= sram
 HW_SECONDS ?= 5
 HW_SERVICE ?= switch-mode
 HW_ARGS ?= 0
 HW_IMAGE := $(BUILD)/$(HW_FAMILY)/$(HW_MEMORY)/firmware.elf
-HW_SERIAL = $(shell sed -n 's/^probe_serial *= *"\(.*\)"/\1/p' "$(HW_BOARD)")
-NM ?= nm
-sym_addr = 0x$(shell $(NM) $(HW_IMAGE) | awk '$$3 == "$(1)" {print $$1}')
+NM_rp2040 := arm-none-eabi-nm
+NM_rp2350 := arm-none-eabi-nm
+NM_esp32c6 := $(patsubst %-gcc,%-nm,$(RISCV_CC))
+NM ?= $(NM_$(HW_FAMILY))
+sym_addr = $(shell addr=$$($(NM) "$(HW_IMAGE)" | awk '$$3 == "$(1)" {print $$1}'); test -n "$$addr" && echo "0x$$addr" || { echo "missing symbol $(1) in $(HW_IMAGE)" >&2; exit 1; })
 
 RP_ADAPTER = -c "adapter serial $(HW_SERIAL)" -f interface/cmsis-dap.cfg -c "transport select swd" -c "set USE_CORE 0"
 OPENOCD_rp2040 = openocd $(RP_ADAPTER) -c "adapter speed 5000" -f target/rp2040.cfg
 OPENOCD_rp2350 = openocd-rpi $(RP_ADAPTER) -f target/rp2350.cfg -c "adapter speed 5000"
-ESP32C6_QUIRK_START = esp32c6 configure -event examine-start { irscan esp32c6.tap0 0x11; foreach v {0x4000000006 0x4200000006 0x5c0088402a 0x1000000001} { drscan esp32c6.tap0 41 \$$v; runtest 100 }; set r 0x[drscan esp32c6.tap0 41 0]; set ::_a0 [expr {(\$$r >> 2) & 0xffffffff}] }
-ESP32C6_QUIRK_END = esp32c6 configure -event examine-end { riscv dmi_write 0x04 \$$::_a0; riscv dmi_write 0x17 0x23100a }
+ESP32C6_QUIRK_START = esp32c6 configure -event examine-start { irscan esp32c6.tap0 0x11; foreach v {0x4000000006 0x4200000006 0x5c0088402a 0x1000000001} { drscan esp32c6.tap0 41 [set v]; runtest 100 }; set ::_a0 [expr ((0x[drscan esp32c6.tap0 41 0]>>2)&0xffffffff)] }
+ESP32C6_QUIRK_END = esp32c6 configure -event examine-end { riscv dmi_write 0x04 [set ::_a0]; riscv dmi_write 0x17 0x23100a }
 OPENOCD_esp32c6 = openocd-esp32 -c "adapter serial $(HW_SERIAL)" -f board/esp32c6-builtin.cfg -c "$(ESP32C6_QUIRK_START)" -c "$(ESP32C6_QUIRK_END)"
 HW_OPENOCD = $(OPENOCD_$(HW_FAMILY))
 
@@ -199,17 +204,18 @@ hw-load: cross
 	ssh $(HW_HOST) 'd=$$(mktemp -d) && trap "rm -rf \"$$d\"" EXIT && cd "$$d" && cat > image.elf && $(HW_OPENOCD) $(LOAD_CMD_$(HW_MEMORY))' < $(HW_IMAGE)
 
 hw-smoke: hw-load
-	@ADDR=$(call sym_addr,tick_ms); \
+	@ADDR=$(call sym_addr,tick_ms); test -n "$$ADDR"; \
 	ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "echo TICK0=[expr {[read_memory '$$ADDR' 32 1]}]" -c resume -c "sleep $$(($(HW_SECONDS) * 1000))" -c halt -c "echo TICK1=[expr {[read_memory '$$ADDR' 32 1]}]" -c resume -c shutdown' 2>&1 \
 		| awk -F= '/^TICK0=/{t0=$$2} /^TICK1=/{t1=$$2} END{dt=(t1-t0)/($(HW_SECONDS)*1000.0); printf "rate=%.3fx (t0=%d, t1=%d)\n", dt, t0, t1; if (dt < 0.9 || dt > 1.1) exit 1}'
 
 hw-trace: cross
-	@ADDR=$(call sym_addr,trace_ringbuffer); \
+	@ADDR=$(call sym_addr,trace_ringbuffer); test -n "$$ADDR"; \
 	ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "mdw '$$ADDR' 363" -c resume -c shutdown' 2>&1 \
 		| $(PYTHON) tools/dlt_codec.py trace-sram --base $$ADDR
 
 hw-rpc: cross
 	@RPC_ADDR=$(call sym_addr,rpc_ringbuffer); TRC_ADDR=$(call sym_addr,trace_ringbuffer); \
+	test -n "$$RPC_ADDR" && test -n "$$TRC_ADDR"; \
 	MWW=$$(ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "mdw '$$RPC_ADDR' 11" -c resume -c shutdown' 2>&1 \
 		| $(PYTHON) tools/dlt_codec.py plan-rpc --base $$RPC_ADDR --service $(HW_SERVICE) --args $(HW_ARGS)); \
 	ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "'"$$MWW"'" -c resume -c "sleep 50" -c halt -c "mdw '$$TRC_ADDR' 363" -c resume -c shutdown' 2>&1 \
