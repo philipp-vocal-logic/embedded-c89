@@ -115,7 +115,24 @@ def test_esp32c6_pin_30_and_family_board_generation(tmp_path):
         ('name = "min"', 'name = ""', "board: name must be a non-empty string"),
         ('name = "min"', 'name = "min"\nfamily = "avr"', "board: family must be one of"),
         ('name = "min"', 'name = "min"\nvariant = "bad variant"', "board: variant"),
+        (
+            'name = "min"',
+            'name = "min"\nfamily = "rp2040"\nvariant = "pico2_w"',
+            "board: variant 'pico2_w' requires family 'rp2350'",
+        ),
+        (
+            'name = "min"',
+            'name = "min"\nvariant = "pico"',
+            "signals[0]: pin 29 is reserved on board variant",
+        ),
+        (
+            'name = "min"\n\n[[signals]]\nname = "LED"\npin = 29',
+            'name = "min"\nvariant = "pico_w"\n\n[[signals]]\nname = "LED"\npin = 25',
+            "signals[0]: pin 25 is reserved on board variant",
+        ),
         ('name = "min"', 'name = "min"\nprobe_serial = "bad serial"', "board: probe_serial"),
+        ('name = "min"', 'name = "min"\nhost = "bad host"', "board: host"),
+        ('name = "min"', 'name = "min"\nuart_device = "/dev/ttyACM0"', "board: uart_device"),
         ('name = "min"', 'name = "min"\nvendor = "x"', "board: unknown key 'vendor'"),
     ],
 )

@@ -1,9 +1,11 @@
 # Raspberry Pi Pico 2 W (RP2350) demo wiring.
 [board]
 name = "rp2350"
+host = "lab-host-01"
 family = "rp2350"
 variant = "pico2_w"
 probe_serial = "PROBE00000000001"
+uart_device = "/dev/serial/by-id/usb-Raspberry_Pi_Debug_Probe__CMSIS-DAP__PROBE00000000001-if01"
 
 [[signals]]
 name = "LED_STATUS"

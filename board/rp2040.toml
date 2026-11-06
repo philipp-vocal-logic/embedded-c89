@@ -1,9 +1,11 @@
 # Raspberry Pi Pico (RP2040) demo wiring. Regenerate with `make gen`.
 [board]
 name = "rp2040"
+host = "lab-host-01"
 family = "rp2040"
 variant = "pico"
 probe_serial = "PROBE00000000002"
+uart_device = "/dev/serial/by-id/usb-Raspberry_Pi_Debug_Probe__CMSIS-DAP__PROBE00000000002-if01"
 
 [[signals]]
 name = "LED_STATUS"   # onboard LED (Pico, not Pico W)
