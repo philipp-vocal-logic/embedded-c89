@@ -29,7 +29,7 @@ symbol-checker-cli = { git = "https://github.com/philipp-vocal-logic/symbol-chec
 trace-check = { git = "https://github.com/philipp-vocal-logic/tracability-checker-cli.git", branch = "main" }
 
 [tool.pytest.ini_options]
-pythonpath = ["tools"]
+pythonpath = ["tools", "../embedded-control/src"]
 testpaths = ["tests"]
 
 [tool.ruff]

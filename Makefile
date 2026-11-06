@@ -14,7 +14,7 @@ WARN := -std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conv
         -Wdouble-promotion -Wswitch-default -Wswitch-enum -Wpointer-arith -Wwrite-strings
 CFLAGS := $(WARN) -Iinclude -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 COV_FLAGS := $(WARN) -Iinclude -g -O0 -fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc
-EMBED_FLAGS := $(WARN) -Iinclude -Os -ffreestanding -ffunction-sections -fdata-sections
+EMBED_FLAGS := $(WARN) -Iinclude -Os -ffreestanding -ffunction-sections -fdata-sections -Wstack-usage=256
 RP2040_FLAGS := $(EMBED_FLAGS) -mcpu=cortex-m0plus -mthumb
 RP2350_FLAGS := $(EMBED_FLAGS) -mcpu=cortex-m33 -mthumb
 ESP32C6_FLAGS := $(EMBED_FLAGS) -march=rv32imac_zicsr -mabi=ilp32 -mno-relax
@@ -42,19 +42,24 @@ RP2350_PORT_SRC := $(sort $(wildcard $(RP2350_DIR)/*.c))
 RP2350_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2350_DIR)/rp2350_port.c $(RP2350_DIR)/startup.c
 RP2350_GEN := $(BUILD)/rp2350/src/gen/wiring_gen.c
 RP2350_BLOCK_SRC := $(wildcard $(RP2350_DIR)/rp2350_image_block.c)
+RP2350_SRC := $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC)
 ESP32C6_PORT_SRC := $(sort $(wildcard $(ESP32C6_DIR)/*.c))
 ESP32C6_BASE_SRC := $(LOGIC_SRC) src/main.c $(ESP32C6_DIR)/esp32c6_port.c $(ESP32C6_DIR)/startup.c
 ESP32C6_GEN := $(BUILD)/esp32c6/src/gen/wiring_gen.c
+ESP32C6_SRC := $(ESP32C6_BASE_SRC) $(ESP32C6_GEN)
 
 IMAGES := $(BUILD)/rp2040/flash/firmware.elf $(BUILD)/rp2040/sram/firmware.elf \
           $(if $(RP2350_PORT_SRC),$(BUILD)/rp2350/flash/firmware.elf $(BUILD)/rp2350/sram/firmware.elf) \
           $(if $(ESP32C6_PORT_SRC),$(BUILD)/esp32c6/sram/firmware.elf)
 
+HOST_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(HOST_SRC))
+COV_OBJ := $(patsubst %.c,$(COV_DIR)/obj/%.o,$(HOST_SRC))
 TEST_SRC := $(sort $(wildcard tests/test_*.c))
 TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/%,$(TEST_SRC))
 
-.PHONY: all check gen gen-check test coverage test-all lint cross clean hw-check hw-load hw-smoke \
+.PHONY: all check gen gen-check test coverage test-all lint cross clean \
+        hw-check hw-load hw-smoke hw-trace hw-rpc \
         $(RP2040_GEN) $(RP2350_GEN) $(ESP32C6_GEN)
 
 all: check
@@ -67,16 +72,24 @@ gen:
 gen-check:
 	$(PYTHON) tools/wiregen.py --check
 
-$(BUILD)/test_%: tests/test_%.c $(HOST_SRC) tests/min_test.h $(wildcard include/*/*.h)
+$(BUILD)/obj/%.o: %.c $(wildcard include/*/*.h)
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(BUILD)/test_%: tests/test_%.c $(HOST_OBJ) tests/min_test.h $(wildcard include/*/*.h)
 	@mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -Itests -o $@ $< $(HOST_SRC)
+	$(CC) $(CFLAGS) -Itests -o $@ $< $(HOST_OBJ)
 
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
 
-$(COV_DIR)/test_%: tests/test_%.c $(HOST_SRC) tests/min_test.h $(wildcard include/*/*.h)
+$(COV_DIR)/obj/%.o: %.c $(wildcard include/*/*.h)
+	@mkdir -p $(@D)
+	$(COV_CC) $(COV_FLAGS) -c -o $@ $<
+
+$(COV_DIR)/test_%: tests/test_%.c $(COV_OBJ) tests/min_test.h $(wildcard include/*/*.h)
 	@mkdir -p $(COV_DIR)
-	$(COV_CC) $(COV_FLAGS) -Itests -o $@ $< $(HOST_SRC)
+	$(COV_CC) $(COV_FLAGS) -Itests -o $@ $< $(COV_OBJ)
 
 coverage: $(COV_TESTS)
 	@rm -f $(COV_DIR)/*.profraw $(COV_DIR)/merged.profdata
@@ -98,37 +111,40 @@ CPPCHECK := $(CPPCHECK_BASE) --addon=misra
 test-all: test
 	uv run pytest -q
 
-lint:
+lint: $(RP2350_GEN) $(ESP32C6_GEN)
 	$(CPPCHECK) $(HOST_SRC)
 	$(CPPCHECK) -I$(RP2040_DIR) $(RP2040_SRC) $(BOOT2_SRC)
-	$(if $(RP2350_PORT_SRC),$(CPPCHECK) -I$(RP2350_DIR) $(RP2350_PORT_SRC))
-	$(if $(ESP32C6_PORT_SRC),$(CPPCHECK) -I$(ESP32C6_DIR) $(ESP32C6_PORT_SRC))
+	$(if $(RP2350_PORT_SRC),$(CPPCHECK) -I$(BUILD)/rp2350/include -I$(RP2350_DIR) $(RP2350_SRC))
+	$(if $(ESP32C6_PORT_SRC),$(CPPCHECK) -I$(BUILD)/esp32c6/include -I$(ESP32C6_DIR) $(ESP32C6_SRC))
 	$(CPPCHECK_BASE) -Itests $(TEST_SRC)
 	clang-tidy --quiet $(HOST_SRC) -- -std=c89 -Iinclude
 	clang-tidy --quiet $(RP2040_SRC) $(BOOT2_SRC) -- -std=c89 -target armv6m-none-eabi -Iinclude -I$(RP2040_DIR)
-	$(if $(RP2350_PORT_SRC),clang-tidy --quiet $(RP2350_PORT_SRC) -- -std=c89 -target armv8m.main-none-eabi -Iinclude -I$(RP2350_DIR))
-	$(if $(ESP32C6_PORT_SRC),clang-tidy --quiet $(ESP32C6_PORT_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -Iinclude -I$(ESP32C6_DIR))
+	$(if $(RP2350_PORT_SRC),clang-tidy --quiet $(RP2350_SRC) -- -std=c89 -target armv8m.main-none-eabi -Iinclude -I$(BUILD)/rp2350/include -I$(RP2350_DIR))
+	$(if $(ESP32C6_PORT_SRC),clang-tidy --quiet $(ESP32C6_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -Iinclude -I$(BUILD)/esp32c6/include -I$(ESP32C6_DIR))
 	clang-tidy --quiet $(TEST_SRC) -- -std=c89 -Iinclude -Itests
 
 cross: $(IMAGES)
 
 HEADERS := $(wildcard include/*/*.h) $(wildcard src/port/*/*.h)
 
-# Lab hardware: needs sibling checkouts of hardware-loader and hardware-evaluator.
+# Lab hardware: needs sibling checkout of embedded-control.
 # Override per call, e.g. make hw-smoke HW_FAMILY=rp2350 HW_MEMORY=flash HW_BOARD=<board file>.
 HW_FAMILY ?= rp2040
 BOARD_rp2040 ?= board/rp2040.toml
 BOARD_rp2350 ?= board/rp2350.toml
 BOARD_esp32c6 ?= board/esp32c6.toml
+HOST_rp2040 ?= lab-host-01
+HOST_rp2350 ?= lab-host-01
+HOST_esp32c6 ?= lab-host-02
 HW_BOARD ?= $(BOARD_$(HW_FAMILY))
 BOARD_$(HW_FAMILY) := $(HW_BOARD)
-HW_PROFILE ?= ../hardware-evaluator/profiles/$(HW_FAMILY).toml
-HW_HOST ?= lab-host-01
+HW_HOST ?= $(HOST_$(HW_FAMILY))
 HW_MEMORY ?= sram
 HW_SECONDS ?= 10
+HW_SERVICE ?= 0x0301
+HW_ARGS ?= 0
 HW_IMAGE := $(BUILD)/$(HW_FAMILY)/$(HW_MEMORY)/firmware.elf
-HW_EVALUATOR := uv run -q --project ../hardware-evaluator hw-eval
-HW_LOADER := uv run -q --project ../hardware-loader hw-load
+HW_CONTROL := uv run -q --project ../embedded-control hw
 
 $(RP2040_GEN): tools/wiregen.py
 	$(PYTHON) tools/wiregen.py --board "$(BOARD_rp2040)" --root $(BUILD)/rp2040
@@ -160,15 +176,22 @@ $(BUILD)/esp32c6/sram/firmware.elf: $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) $(HEADERS
 	$(RISCV_CC) -I$(BUILD)/esp32c6/include $(ESP32C6_FLAGS) -o $@ $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) -T $(ESP32C6_DIR)/esp32c6_sram.ld $(ESP32C6_LDFLAGS)
 
 hw-check: cross
-	$(HW_EVALUATOR) precheck --profile $(HW_PROFILE) --wiring $(HW_BOARD)
-	$(HW_LOADER) check --board $(HW_BOARD) --image $(HW_IMAGE) --memory $(HW_MEMORY)
+	$(PYTHON) tools/wiregen.py --board "$(HW_BOARD)" --root $(BUILD)/$(HW_FAMILY) --check
+	$(HW_CONTROL) check --board $(HW_BOARD) --image $(HW_IMAGE) --memory $(HW_MEMORY)
 
 hw-load: cross
-	$(HW_LOADER) load --board $(HW_BOARD) --image $(HW_IMAGE) --memory $(HW_MEMORY) --host $(HW_HOST)
+	$(HW_CONTROL) load --board $(HW_BOARD) --image $(HW_IMAGE) --memory $(HW_MEMORY) --host $(HW_HOST)
 
 hw-smoke: hw-load
-	$(PYTHON) tools/hw_smoke.py --board $(HW_BOARD) --host $(HW_HOST) --image $(HW_IMAGE) \
+	$(HW_CONTROL) smoke --board $(HW_BOARD) --image $(HW_IMAGE) --host $(HW_HOST) \
 		--seconds $(HW_SECONDS)
+
+hw-trace: cross
+	$(HW_CONTROL) trace --board $(HW_BOARD) --image $(HW_IMAGE) --host $(HW_HOST)
+
+hw-rpc: cross
+	$(HW_CONTROL) rpc --board $(HW_BOARD) --image $(HW_IMAGE) --host $(HW_HOST) \
+		--service $(HW_SERVICE) --args $(HW_ARGS)
 
 clean:
 	rm -rf $(BUILD)

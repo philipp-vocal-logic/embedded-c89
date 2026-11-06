@@ -42,3 +42,5 @@ SECTIONS
 
     rp2040_stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }
+
+ASSERT(rp2040_zero_end + 4096 <= rp2040_stack_top, "RAM overflow: insufficient stack space");

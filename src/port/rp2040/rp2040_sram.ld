@@ -1,4 +1,4 @@
-/* RP2040 SRAM image layout: everything runs from SRAM, no boot2. hardware-loader
+/* RP2040 SRAM image layout: everything runs from SRAM, no boot2. embedded-control
  * loads the image after reset halt and starts it from the vector table at
  * 0x20000000 (VTOR, SP, PC). The .data copy in startup.c is a self-copy here. */
 MEMORY
@@ -35,3 +35,5 @@ SECTIONS
 
     rp2040_stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }
+
+ASSERT(rp2040_zero_end + 4096 <= rp2040_stack_top, "RAM overflow: insufficient stack space");

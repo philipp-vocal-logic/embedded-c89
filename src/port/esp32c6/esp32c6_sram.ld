@@ -1,5 +1,5 @@
 /* ESP32-C6 SRAM image layout. Usable HP SRAM starts at 0x40800000; the region
- * above 0x4086E610 is reserved by the ROM bootloader. hardware-loader sets PC
+ * above 0x4086E610 is reserved by the ROM bootloader. embedded-control sets PC
  * to the ELF entry point (esp32c6_entry at 0x40800000). */
 MEMORY
 {
@@ -38,3 +38,5 @@ SECTIONS
 
     esp32c6_stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }
+
+ASSERT(esp32c6_zero_end + 4096 <= esp32c6_stack_top, "RAM overflow: insufficient stack space");

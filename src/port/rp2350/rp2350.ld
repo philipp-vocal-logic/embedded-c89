@@ -37,3 +37,5 @@ SECTIONS
 
     rp2350_stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }
+
+ASSERT(rp2350_zero_end + 4096 <= rp2350_stack_top, "RAM overflow: insufficient stack space");
