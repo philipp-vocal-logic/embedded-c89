@@ -19,7 +19,7 @@ jobs:
         with:
           enable-cache: true
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y clang llvm cppcheck clang-tidy gcc-arm-none-eabi
+      - run: sudo apt-get update && sudo apt-get install -y gcc clang llvm cppcheck clang-tidy gcc-arm-none-eabi gcc-riscv64-unknown-elf
       - run: uv sync --locked
       - name: Run branch workflow history & merge gate on PRs
         if: github.event_name == 'pull_request'

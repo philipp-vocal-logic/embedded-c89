@@ -1,10 +1,10 @@
 # Host tests, static analysis and RP2040/RP2350/ESP32-C6 cross builds for the C89 scaffold.
 CC := gcc
 COV_CC := clang
-LLVM_PROFDATA := $(shell command -v llvm-profdata-18 || command -v llvm-profdata)
-LLVM_COV := $(shell command -v llvm-cov-18 || command -v llvm-cov)
+LLVM_PROFDATA := llvm-profdata
+LLVM_COV := llvm-cov
 CROSS_CC := arm-none-eabi-gcc
-RISCV_CC := $(shell command -v riscv32-esp-elf-gcc || find $(HOME)/.espressif/tools/riscv32-esp-elf -name riscv32-esp-elf-gcc 2>/dev/null | head -n 1)
+RISCV_CC := riscv64-unknown-elf-gcc
 BUILD := build
 COV_DIR := $(BUILD)/cov
 PYTHON := uv run python
@@ -149,7 +149,7 @@ HW_ARGS ?= 0
 HW_IMAGE := $(BUILD)/$(HW_FAMILY)/$(HW_MEMORY)/firmware.elf
 NM_rp2040 := arm-none-eabi-nm
 NM_rp2350 := arm-none-eabi-nm
-NM_esp32c6 := $(patsubst %-gcc,%-nm,$(RISCV_CC))
+NM_esp32c6 := riscv64-unknown-elf-nm
 NM ?= $(NM_$(HW_FAMILY))
 sym_addr = $(shell addr=$$($(NM) "$(HW_IMAGE)" | awk '$$3 == "$(1)" {print $$1}'); test -n "$$addr" && echo "0x$$addr" || { echo "missing symbol $(1) in $(HW_IMAGE)" >&2; exit 1; })
 
