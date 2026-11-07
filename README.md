@@ -27,13 +27,12 @@ Layering and the embedded C89 subset (no heap, stdio, floating point or `goto`) 
 ## Usage
 
 ```bash
+sudo apt-get update && sudo apt-get install -y gcc clang llvm cppcheck clang-tidy gcc-arm-none-eabi gcc-riscv64-unknown-elf
 git config core.hooksPath .githooks
 uv sync
 make check            # gen-check, lint, host tests, coverage, cross builds
 uv run harness check  # all policy checks from .policy/workflow.toml
 ```
-
-Requires `gcc`, `clang`, `llvm-cov`, `cppcheck`, `clang-tidy`, `arm-none-eabi-gcc`, `riscv32-esp-elf-gcc` and `uv`.
 
 ## Wiring
 
