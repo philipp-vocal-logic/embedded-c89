@@ -5,8 +5,8 @@ acceptance = [
     "Reject NULL pointers, uninitialized state, and invalid gain, step, or output bounds.",
 ]
 tests = [
-    "tests/test_pid_regulator.c::test_pid_regulator_edge_cases",
-    "tests/test_pid_regulator.c::test_pid_regulator_failure_cases",
-    "tests/test_pid_regulator.c::test_pid_regulator_good_cases",
-    "tests/test_pid_regulator.c::test_pid_regulator_worst_cases",
+    "tests/test_pid_regulator.c::test_pid_rejects_invalid_config_and_null",
+    "tests/test_pid_regulator.c::test_pid_saturates_extreme_gains_and_rail_measurements",
+    "tests/test_pid_regulator.c::test_pid_step_and_reset_without_derivative_kick",
+    "tests/test_pid_regulator.c::test_pid_zero_gains_and_collapsed_output_bounds",
 ]

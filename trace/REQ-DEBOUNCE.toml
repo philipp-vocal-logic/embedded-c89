@@ -6,13 +6,13 @@ acceptance = [
     "Trace debounced state transitions and faults via DLT and support manual RPC override.",
 ]
 tests = [
-    "tests/test_app.c::test_button_ignores_short_bounce",
-    "tests/test_app.c::test_button_manual_mode_applies_flag_on_scheduled_ticks",
-    "tests/test_app.c::test_button_press_after_stable_samples",
-    "tests/test_app.c::test_button_read_fault_keeps_led",
-    "tests/test_app.c::test_button_rejects_missing_signals",
-    "tests/test_app.c::test_button_traces_debounced_state_and_faults_to_sram_ringbuffer",
-    "tests/test_debounce_filter.c::test_debounce_filter_edge_cases",
-    "tests/test_debounce_filter.c::test_debounce_filter_failure_cases",
-    "tests/test_debounce_filter.c::test_debounce_filter_good_cases",
+    "tests/test_app_button.c::test_button_ignores_short_bounce",
+    "tests/test_app_button.c::test_button_manual_mode_applies_flag_on_scheduled_ticks",
+    "tests/test_app_button.c::test_button_press_after_stable_samples",
+    "tests/test_app_button.c::test_button_read_fault_keeps_led",
+    "tests/test_app_button.c::test_button_rejects_missing_signals",
+    "tests/test_app_button.c::test_button_traces_debounced_state_and_faults_to_sram_ringbuffer",
+    "tests/test_debounce_filter.c::test_debounce_rejects_invalid_arguments_and_unconfigured_state",
+    "tests/test_debounce_filter.c::test_debounce_single_sample_window_and_level_normalization",
+    "tests/test_debounce_filter.c::test_debounce_switches_after_consecutive_samples_and_reset",
 ]

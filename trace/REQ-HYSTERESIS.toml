@@ -5,8 +5,8 @@ acceptance = [
     "Reject NULL pointers and configurations where low_threshold exceeds high_threshold.",
 ]
 tests = [
-    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_edge_cases",
-    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_failure_cases",
-    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_good_cases",
-    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_worst_cases",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_exact_threshold_equality_and_zero_deadzone",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_rejects_inverted_thresholds_and_null",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_switches_across_rail_thresholds",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_switches_at_thresholds_and_holds_deadzone",
 ]

@@ -1,19 +1,6 @@
 #include "control/pid_regulator.h"
 #include "support/dsp_math.h"
 
-static hal_i32 compute_integral_step(hal_i32 deviation, const pid_config *config)
-{
-    hal_u32 whole_seconds_u32 = config->dt_ms / HAL_MS_PER_SECOND;
-    hal_u32 remainder_ms_u32 = config->dt_ms % HAL_MS_PER_SECOND;
-    hal_i32 rate_i = dsp_saturating_multiply_q8(deviation, config->ki_q8);
-    hal_i32 whole_seconds = (hal_i32)whole_seconds_u32;
-    hal_i32 remainder_ms = (hal_i32)remainder_ms_u32;
-    hal_i32 whole_delta = dsp_saturating_multiply(rate_i, whole_seconds);
-    hal_i32 remainder_delta =
-        dsp_saturating_multiply(rate_i, remainder_ms) / (hal_i32)HAL_MS_PER_SECOND;
-    return dsp_saturating_add(whole_delta, remainder_delta);
-}
-
 hal_status pid_init(pid_controller *pid, const pid_config *config)
 {
     hal_status status = HAL_ERR_ARG;
@@ -24,8 +11,14 @@ hal_status pid_init(pid_controller *pid, const pid_config *config)
             (config->kd_q8 >= 0) && (config->dt_ms > 0U) &&
             (config->low_limit <= config->high_limit))
         {
+            hal_i32 effective_ki = (config->ki_q8 > 0) ? config->ki_q8 : 1;
             pid->config = *config;
-            (void)dsp_clamp(0, config->low_limit, config->high_limit, &pid->integral);
+            (void)integrator_init(
+                &pid->integrator,
+                effective_ki,
+                config->dt_ms,
+                config->low_limit,
+                config->high_limit);
             pid->previous_measurement = 0;
             pid->has_previous = HAL_FALSE;
             pid->configured = HAL_TRUE;
@@ -40,7 +33,7 @@ hal_status pid_reset(pid_controller *pid)
     hal_status status = HAL_ERR_ARG;
     if ((pid != HAL_NULL) && (pid->configured == HAL_TRUE))
     {
-        (void)dsp_clamp(0, pid->config.low_limit, pid->config.high_limit, &pid->integral);
+        (void)integrator_reset(&pid->integrator, 0);
         pid->previous_measurement = 0;
         pid->has_previous = HAL_FALSE;
         status = HAL_OK;
@@ -59,11 +52,11 @@ hal_status pid_step(
     {
         hal_i32 deviation = dsp_saturating_subtract(setpoint, measurement);
         hal_i32 p_term = dsp_saturating_multiply_q8(deviation, pid->config.kp_q8);
-        hal_i32 i_step = compute_integral_step(deviation, &pid->config);
-        hal_i32 next_i = dsp_saturating_add(pid->integral, i_step);
+        hal_i32 rate_input = (pid->config.ki_q8 > 0) ? deviation : 0;
+        hal_i32 i_term = 0;
         hal_i32 d_term = 0;
         hal_i32 raw_sum;
-        (void)dsp_clamp(next_i, pid->config.low_limit, pid->config.high_limit, &pid->integral);
+        (void)integrator_step(&pid->integrator, rate_input, &i_term);
         if (pid->has_previous == HAL_TRUE)
         {
             hal_i32 negative_delta =
@@ -74,7 +67,7 @@ hal_status pid_step(
         }
         pid->previous_measurement = measurement;
         pid->has_previous = HAL_TRUE;
-        raw_sum = dsp_saturating_add(dsp_saturating_add(p_term, pid->integral), d_term);
+        raw_sum = dsp_saturating_add(dsp_saturating_add(p_term, i_term), d_term);
         status = dsp_clamp(raw_sum, pid->config.low_limit, pid->config.high_limit, control_out);
     }
     return status;

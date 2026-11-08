@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_median3_filter_good_cases(void)
+static void test_median3_rejects_single_sample_impulse(void)
 {
     hal_i32 out = 0;
 
@@ -27,7 +27,7 @@ static void test_median3_filter_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(102, out);
 }
 
-static void test_median3_filter_edge_cases(void)
+static void test_median3_handles_duplicates_and_resets(void)
 {
     hal_i32 out = 0;
 
@@ -42,7 +42,7 @@ static void test_median3_filter_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(-50, out);
 }
 
-static void test_median3_filter_worst_cases(void)
+static void test_median3_orders_rail_to_rail_extremes(void)
 {
     hal_i32 out = 0;
 
@@ -55,7 +55,7 @@ static void test_median3_filter_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, out);
 }
 
-static void test_median3_filter_failure_cases(void)
+static void test_median3_rejects_invalid_state_and_null(void)
 {
     median3_filter unconfigured_filter = {{0, 0}, 0U, HAL_FALSE};
     hal_i32 untouched = 19;
@@ -74,9 +74,9 @@ static void test_median3_filter_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_median3_filter_good_cases);
-    RUN_TEST(test_median3_filter_edge_cases);
-    RUN_TEST(test_median3_filter_worst_cases);
-    RUN_TEST(test_median3_filter_failure_cases);
+    RUN_TEST(test_median3_rejects_single_sample_impulse);
+    RUN_TEST(test_median3_handles_duplicates_and_resets);
+    RUN_TEST(test_median3_orders_rail_to_rail_extremes);
+    RUN_TEST(test_median3_rejects_invalid_state_and_null);
     return UNITY_END();
 }

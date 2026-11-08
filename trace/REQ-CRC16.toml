@@ -5,8 +5,8 @@ acceptance = [
     "Reject NULL word buffers when word count is non-zero.",
 ]
 tests = [
-    "tests/test_crc16.c::test_crc16_edge_cases",
-    "tests/test_crc16.c::test_crc16_failure_cases",
-    "tests/test_crc16.c::test_crc16_good_cases",
-    "tests/test_crc16.c::test_crc16_worst_cases",
+    "tests/test_crc16.c::test_crc16_computes_ccitt_bytes_and_words",
+    "tests/test_crc16.c::test_crc16_deterministic_across_word_extremes",
+    "tests/test_crc16.c::test_crc16_null_words_returns_initial_seed",
+    "tests/test_crc16.c::test_crc16_zero_length_and_seed_masking",
 ]

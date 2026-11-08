@@ -6,8 +6,9 @@ acceptance = [
 ]
 tests = [
     "tests/test_hal.c::test_all_pins_roundtrip",
-    "tests/test_hal.c::test_faulty_pin_and_tick_port",
+    "tests/test_hal.c::test_fake_port_bounds_and_tick_reset",
     "tests/test_hal.c::test_get_inverts_active_low_input",
     "tests/test_hal.c::test_rejects_invalid_use",
     "tests/test_hal.c::test_set_drives_active_level",
+    "tests/test_hal.c::test_signal_rejects_faulty_pin",
 ]

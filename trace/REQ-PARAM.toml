@@ -5,8 +5,8 @@ acceptance = [
     "Verify and maintain CRC-16-CCITT integrity on parameter reads, writes, and resets.",
 ]
 tests = [
-    "tests/test_parameter_store.c::test_parameter_store_edge_cases",
-    "tests/test_parameter_store.c::test_parameter_store_failure_cases",
-    "tests/test_parameter_store.c::test_parameter_store_good_cases",
-    "tests/test_parameter_store.c::test_parameter_store_worst_cases",
+    "tests/test_parameter_store.c::test_parameter_store_accepts_exact_boundary_settings",
+    "tests/test_parameter_store.c::test_parameter_store_detects_crc_corruption_and_recovers",
+    "tests/test_parameter_store.c::test_parameter_store_reads_defaults_updates_and_resets",
+    "tests/test_parameter_store.c::test_parameter_store_rejects_invalid_specifications_and_bounds",
 ]

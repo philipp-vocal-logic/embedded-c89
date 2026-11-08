@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_ring_queue_good_cases(void)
+static void test_ring_queue_pushes_peeks_and_pops_in_fifo_order(void)
 {
     hal_i32 out = 0;
 
@@ -38,7 +38,7 @@ static void test_ring_queue_good_cases(void)
     TEST_ASSERT_TRUE(ring_queue_is_empty(&queue) == HAL_TRUE);
 }
 
-static void test_ring_queue_edge_cases(void)
+static void test_ring_queue_wraps_indices_and_clears(void)
 {
     hal_i32 out = 0;
 
@@ -65,7 +65,7 @@ static void test_ring_queue_edge_cases(void)
     TEST_ASSERT_TRUE(ring_queue_is_empty(&queue) == HAL_TRUE);
 }
 
-static void test_ring_queue_worst_cases(void)
+static void test_ring_queue_sustains_full_capacity_wrap_cycles(void)
 {
     hal_u8 cycle;
     hal_i32 out = 0;
@@ -89,20 +89,21 @@ static void test_ring_queue_worst_cases(void)
     }
 }
 
-static void test_ring_queue_failure_cases(void)
+static void test_ring_queue_rejects_invalid_capacity_and_bounds(void)
 {
+    ring_queue unconfigured = {{0}, 0U, 0U, 0U, 0U};
     hal_i32 untouched = 55;
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_init(HAL_NULL, 4U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_init(&queue, 0U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_init(&unconfigured, 0U));
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, ring_queue_init(&queue, (hal_u8)(RING_QUEUE_MAX_CAPACITY + 1U)));
+        HAL_ERR_ARG, ring_queue_init(&unconfigured, (hal_u8)(RING_QUEUE_MAX_CAPACITY + 1U)));
 
     /* Operations on unconfigured queue fail with HAL_ERR_ARG. */
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_push(&queue, 1));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_pop(&queue, &untouched));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_peek(&queue, &untouched));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_clear(&queue));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_push(&unconfigured, 1));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_pop(&unconfigured, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_peek(&unconfigured, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ring_queue_clear(&unconfigured));
     TEST_ASSERT_EQUAL_UINT8(0U, ring_queue_count(HAL_NULL));
     TEST_ASSERT_TRUE(ring_queue_is_empty(HAL_NULL) == HAL_TRUE);
     TEST_ASSERT_TRUE(ring_queue_is_full(HAL_NULL) == HAL_FALSE);
@@ -122,9 +123,9 @@ static void test_ring_queue_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_ring_queue_good_cases);
-    RUN_TEST(test_ring_queue_edge_cases);
-    RUN_TEST(test_ring_queue_worst_cases);
-    RUN_TEST(test_ring_queue_failure_cases);
+    RUN_TEST(test_ring_queue_pushes_peeks_and_pops_in_fifo_order);
+    RUN_TEST(test_ring_queue_wraps_indices_and_clears);
+    RUN_TEST(test_ring_queue_sustains_full_capacity_wrap_cycles);
+    RUN_TEST(test_ring_queue_rejects_invalid_capacity_and_bounds);
     return UNITY_END();
 }

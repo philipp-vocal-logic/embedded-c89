@@ -59,21 +59,21 @@ static hal_status execute_service(
     return status;
 }
 
-static hal_status handle_packet(
-    dlt_rpc *rpc, const hal_u8 *packet, hal_u8 length, hal_u32 timestamp_ms)
+static hal_status handle_packet(dlt_rpc *rpc, const hal_u8 *packet, hal_u8 length, hal_u32 timestamp_ms)
 {
     hal_status status = HAL_ERR_ARG;
-    hal_u8 argument_count = (length > 13U) ? packet[13] : (hal_u8)(DLT_MAX_ARGUMENTS + 1U);
-    hal_u8 expected_length = (hal_u8)(DLT_PACKET_HEADER_BYTES + 4U + (4U * argument_count));
-    if ((argument_count <= DLT_MAX_ARGUMENTS) && (length == expected_length))
+    hal_u8 argc = (length > DLT_ARGC_OFFSET) ? packet[DLT_ARGC_OFFSET] : (hal_u8)(DLT_MAX_ARGUMENTS + 1U);
+    hal_u8 expected_length = (hal_u8)(DLT_PAYLOAD_OFFSET + (4U * argc));
+    if ((argc <= DLT_MAX_ARGUMENTS) && (length == expected_length))
     {
         hal_u8 index;
         hal_i32 arguments[DLT_MAX_ARGUMENTS];
-        for (index = 0U; index < argument_count; index++)
+        hal_u32 service_id = read_u32_le(&packet[DLT_PACKET_HEADER_BYTES]);
+        for (index = 0U; index < argc; index++)
         {
-            arguments[index] = (hal_i32)read_u32_le(&packet[26U + (4U * index)]);
+            arguments[index] = (hal_i32)read_u32_le(&packet[DLT_PAYLOAD_OFFSET + (4U * index)]);
         }
-        status = execute_service(rpc, timestamp_ms, read_u32_le(&packet[22]), arguments, argument_count);
+        status = execute_service(rpc, timestamp_ms, service_id, arguments, argc);
     }
     else
     {
@@ -90,9 +90,8 @@ hal_status dlt_rpc_init(dlt_rpc *rpc, dlt_logger *logger)
         clear_flags(rpc);
         rpc->logger = logger;
         rpc->mode = DLT_MODE_NORMAL;
-        rpc->configured = ((logger != HAL_NULL) && (logger->configured == HAL_TRUE))
-                              ? HAL_TRUE
-                              : HAL_FALSE;
+        rpc->configured =
+            ((logger != HAL_NULL) && (logger->configured == HAL_TRUE)) ? HAL_TRUE : HAL_FALSE;
         status = (rpc->configured == HAL_TRUE) ? HAL_OK : HAL_ERR_ARG;
     }
     return status;

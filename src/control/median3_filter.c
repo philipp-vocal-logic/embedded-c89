@@ -1,11 +1,13 @@
 #include "control/median3_filter.h"
+#include "support/dsp_math.h"
 
 static hal_i32 median_of_three(hal_i32 first, hal_i32 second, hal_i32 third)
 {
     hal_i32 low = (first < second) ? first : second;
     hal_i32 high = (first < second) ? second : first;
-    hal_i32 middle = (third < low) ? low : third;
-    return (middle > high) ? high : middle;
+    hal_i32 median = third;
+    (void)dsp_clamp(third, low, high, &median);
+    return median;
 }
 
 hal_status median3_init(median3_filter *filter)

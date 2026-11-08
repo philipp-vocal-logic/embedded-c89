@@ -2,6 +2,7 @@
 #ifndef PID_REGULATOR_H
 #define PID_REGULATOR_H
 
+#include "control/integrator.h"
 #include "hal/hal_types.h"
 
 typedef struct
@@ -17,7 +18,7 @@ typedef struct
 typedef struct
 {
     pid_config config;
-    hal_i32 integral;
+    integrator_state integrator;
     hal_i32 previous_measurement;
     hal_bool has_previous;
     hal_bool configured;

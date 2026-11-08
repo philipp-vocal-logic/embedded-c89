@@ -72,13 +72,16 @@ static void test_rejects_invalid_use(void)
     TEST_ASSERT_TRUE(active == HAL_TRUE); /* untouched */
 }
 
-static void test_faulty_pin_and_tick_port(void)
+static void test_signal_rejects_faulty_pin(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, hal_signal_configure(&led_high));
     fake_port_set_fault(3U, HAL_TRUE);
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, hal_signal_set(&led_high, HAL_TRUE));
     TEST_ASSERT_TRUE(fake_port_output(3U) == HAL_FALSE);
+}
 
+static void test_fake_port_bounds_and_tick_reset(void)
+{
     fake_port_set_input(HAL_GPIO_PIN_COUNT, HAL_TRUE);
     fake_port_set_fault(HAL_GPIO_PIN_COUNT, HAL_TRUE);
     TEST_ASSERT_TRUE(fake_port_output(HAL_GPIO_PIN_COUNT) == HAL_FALSE);
@@ -98,6 +101,7 @@ int main(void)
     RUN_TEST(test_get_inverts_active_low_input);
     RUN_TEST(test_all_pins_roundtrip);
     RUN_TEST(test_rejects_invalid_use);
-    RUN_TEST(test_faulty_pin_and_tick_port);
+    RUN_TEST(test_signal_rejects_faulty_pin);
+    RUN_TEST(test_fake_port_bounds_and_tick_reset);
     return UNITY_END();
 }

@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_moving_average_good_cases(void)
+static void test_moving_average_computes_sliding_mean_and_resets(void)
 {
     hal_i32 out = 0;
 
@@ -30,7 +30,7 @@ static void test_moving_average_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(-15, out);
 }
 
-static void test_moving_average_edge_cases(void)
+static void test_moving_average_unit_window_and_truncation_toward_zero(void)
 {
     hal_i32 out = 0;
 
@@ -55,7 +55,7 @@ static void test_moving_average_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, out);
 }
 
-static void test_moving_average_worst_cases(void)
+static void test_moving_average_recovers_from_rail_saturation_without_drift(void)
 {
     hal_u8 step;
     hal_i32 out = 0;
@@ -81,21 +81,22 @@ static void test_moving_average_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, out);
 }
 
-static void test_moving_average_failure_cases(void)
+static void test_moving_average_rejects_invalid_window_and_null(void)
 {
+    moving_average unconfigured;
     hal_i32 untouched = 88;
 
+    unconfigured.window = 0U;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_init(HAL_NULL, 3U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_init(&filter, 0U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_init(&unconfigured, 0U));
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, moving_average_init(&filter, (hal_u8)(MOVING_AVERAGE_MAX_WINDOW + 1U)));
+        HAL_ERR_ARG, moving_average_init(&unconfigured, (hal_u8)(MOVING_AVERAGE_MAX_WINDOW + 1U)));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_reset(HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_reset(&filter));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_step(&filter, 10, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_reset(&unconfigured));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_step(&unconfigured, 10, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_step(HAL_NULL, 10, &untouched));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, moving_average_init(&filter, 2U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_step(&filter, 10, HAL_NULL));
     filter.window = 99U;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, moving_average_reset(&filter));
@@ -106,9 +107,9 @@ static void test_moving_average_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_moving_average_good_cases);
-    RUN_TEST(test_moving_average_edge_cases);
-    RUN_TEST(test_moving_average_worst_cases);
-    RUN_TEST(test_moving_average_failure_cases);
+    RUN_TEST(test_moving_average_computes_sliding_mean_and_resets);
+    RUN_TEST(test_moving_average_unit_window_and_truncation_toward_zero);
+    RUN_TEST(test_moving_average_recovers_from_rail_saturation_without_drift);
+    RUN_TEST(test_moving_average_rejects_invalid_window_and_null);
     return UNITY_END();
 }

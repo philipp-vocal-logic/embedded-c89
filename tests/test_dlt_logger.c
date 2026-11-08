@@ -87,7 +87,7 @@ void tearDown(void)
 {
 }
 
-static void test_dlt_logger_good_cases(void)
+static void test_dlt_logger_encodes_uart_and_sram_frames(void)
 {
     static const hal_i32 arguments[2] = {0x11223344, -256};
     TEST_ASSERT_EQUAL_STATUS(
@@ -112,18 +112,24 @@ static void test_dlt_logger_good_cases(void)
     TEST_ASSERT_EQUAL_UINT8(0x04U, sram_buffer[22]);
     TEST_ASSERT_EQUAL_UINT8(0x44U, sram_buffer[26]);
     TEST_ASSERT_EQUAL_UINT8(0xFFU, inet_buffer[31]);
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_logger_log(&logger, DLT_SEVERITY_INFO, 200U, 10U, HAL_NULL, 0U));
-    TEST_ASSERT_EQUAL_UINT32(2U, uart_calls);
-    TEST_ASSERT_EQUAL_UINT32(1U, sram_calls);
-    TEST_ASSERT_EQUAL_UINT32(2U, inet_calls);
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_logger_log(&logger, DLT_SEVERITY_DEBUG, 250U, 11U, HAL_NULL, 0U));
-    TEST_ASSERT_EQUAL_UINT32(2U, uart_calls);
-    TEST_ASSERT_EQUAL_UINT32(3U, inet_calls);
 }
 
-static void test_dlt_logger_edge_cases(void)
+static void test_dlt_logger_filters_outputs_by_severity(void)
+{
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_logger_log(&logger, DLT_SEVERITY_INFO, 200U, 10U, HAL_NULL, 0U));
+    TEST_ASSERT_EQUAL_UINT32(1U, uart_calls);
+    TEST_ASSERT_EQUAL_UINT32(0U, sram_calls);
+    TEST_ASSERT_EQUAL_UINT32(1U, inet_calls);
+
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_logger_log(&logger, DLT_SEVERITY_DEBUG, 250U, 11U, HAL_NULL, 0U));
+    TEST_ASSERT_EQUAL_UINT32(1U, uart_calls);
+    TEST_ASSERT_EQUAL_UINT32(0U, sram_calls);
+    TEST_ASSERT_EQUAL_UINT32(2U, inet_calls);
+}
+
+static void test_dlt_logger_wraps_counter_and_packs_max_arguments(void)
 {
     static const hal_i32 max_arguments[DLT_MAX_ARGUMENTS] = {
         HAL_I32_MIN, -1, 0, HAL_I32_MAX};
@@ -142,7 +148,7 @@ static void test_dlt_logger_edge_cases(void)
     TEST_ASSERT_EQUAL_UINT32(0U, dlt_logger_failures(&logger));
 }
 
-static void test_dlt_logger_worst_cases(void)
+static void test_dlt_logger_counts_sink_write_failures(void)
 {
     static const dlt_output_config max_outputs[DLT_MAX_OUTPUTS] = {
         {DLT_INTERFACE_UART, DLT_SEVERITY_FATAL, &uart_stream_write},
@@ -186,15 +192,16 @@ static void test_dlt_logger_init_failures(void)
 static void test_dlt_logger_log_failures(void)
 {
     static const hal_i32 one_arg[1] = {42};
-    (void)dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, 0U);
+    dlt_logger unconfigured;
+
+    unconfigured.configured = HAL_FALSE;
+    unconfigured.write_failures = 99U;
     TEST_ASSERT_EQUAL_UINT32(0U, dlt_logger_failures(HAL_NULL));
-    TEST_ASSERT_EQUAL_UINT32(0U, dlt_logger_failures(&logger));
+    TEST_ASSERT_EQUAL_UINT32(0U, dlt_logger_failures(&unconfigured));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG, dlt_logger_log(HAL_NULL, DLT_SEVERITY_INFO, 0U, 1U, HAL_NULL, 0U));
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_log(&logger, DLT_SEVERITY_INFO, 0U, 1U, HAL_NULL, 0U));
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, 3U));
+        HAL_ERR_ARG, dlt_logger_log(&unconfigured, DLT_SEVERITY_INFO, 0U, 1U, HAL_NULL, 0U));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG,
         dlt_logger_log(&logger, DLT_SEVERITY_INFO, 0U, 1U, one_arg, (hal_u8)(DLT_MAX_ARGUMENTS + 1U)));
@@ -205,9 +212,10 @@ static void test_dlt_logger_log_failures(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_dlt_logger_good_cases);
-    RUN_TEST(test_dlt_logger_edge_cases);
-    RUN_TEST(test_dlt_logger_worst_cases);
+    RUN_TEST(test_dlt_logger_encodes_uart_and_sram_frames);
+    RUN_TEST(test_dlt_logger_filters_outputs_by_severity);
+    RUN_TEST(test_dlt_logger_wraps_counter_and_packs_max_arguments);
+    RUN_TEST(test_dlt_logger_counts_sink_write_failures);
     RUN_TEST(test_dlt_logger_init_failures);
     RUN_TEST(test_dlt_logger_log_failures);
     return UNITY_END();

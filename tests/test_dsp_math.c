@@ -9,55 +9,47 @@ void tearDown(void)
 {
 }
 
-static void test_dsp_math_good_cases(void)
+static void test_dsp_saturating_add_subtract_and_absolute(void)
+{
+    TEST_ASSERT_EQUAL_INT32(350, dsp_saturating_add(100, 250));
+    TEST_ASSERT_EQUAL_INT32(-350, dsp_saturating_add(-100, -250));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_add(0, 0));
+
+    TEST_ASSERT_EQUAL_INT32(150, dsp_saturating_subtract(250, 100));
+    TEST_ASSERT_EQUAL_INT32(-150, dsp_saturating_subtract(100, 250));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_subtract(0, 0));
+
+    TEST_ASSERT_EQUAL_INT32(42, dsp_saturating_absolute(-42));
+    TEST_ASSERT_EQUAL_INT32(42, dsp_saturating_absolute(42));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_absolute(0));
+}
+
+static void test_dsp_saturating_multiply_and_q8(void)
+{
+    TEST_ASSERT_EQUAL_INT32(600, dsp_saturating_multiply(20, 30));
+    TEST_ASSERT_EQUAL_INT32(-600, dsp_saturating_multiply(-20, 30));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_multiply(0, HAL_I32_MIN));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_multiply(HAL_I32_MAX, 0));
+
+    TEST_ASSERT_EQUAL_INT32(50, dsp_saturating_multiply_q8(100, 128));
+    TEST_ASSERT_EQUAL_INT32(-50, dsp_saturating_multiply_q8(-100, 128));
+    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_multiply_q8(HAL_I32_MAX, 0));
+    TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, dsp_saturating_multiply_q8(HAL_I32_MIN, 256));
+}
+
+static void test_dsp_clamp_deadband_and_slew_limit(void)
 {
     hal_i32 output = 0;
 
-    TEST_ASSERT_EQUAL_INT32(350, dsp_saturating_add(100, 250));
-    TEST_ASSERT_EQUAL_INT32(-350, dsp_saturating_add(-100, -250));
-    TEST_ASSERT_EQUAL_INT32(150, dsp_saturating_subtract(250, 100));
-    TEST_ASSERT_EQUAL_INT32(-150, dsp_saturating_subtract(100, 250));
-    TEST_ASSERT_EQUAL_INT32(600, dsp_saturating_multiply(20, 30));
-    TEST_ASSERT_EQUAL_INT32(-600, dsp_saturating_multiply(-20, 30));
-    TEST_ASSERT_EQUAL_INT32(42, dsp_saturating_absolute(-42));
-    TEST_ASSERT_EQUAL_INT32(42, dsp_saturating_absolute(42));
-    TEST_ASSERT_EQUAL_INT32(50, dsp_saturating_multiply_q8(100, 128));
-    TEST_ASSERT_EQUAL_INT32(-50, dsp_saturating_multiply_q8(-100, 128));
-
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_clamp(25, -50, 50, &output));
     TEST_ASSERT_EQUAL_INT32(25, output);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_clamp(99, 10, 10, &output));
+    TEST_ASSERT_EQUAL_INT32(10, output);
 
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_deadband(25, 10, &output));
     TEST_ASSERT_EQUAL_INT32(15, output);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_deadband(-25, 10, &output));
     TEST_ASSERT_EQUAL_INT32(-15, output);
-
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_slew_limit(100, 200, 30, &output));
-    TEST_ASSERT_EQUAL_INT32(130, output);
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_slew_limit(100, 50, 30, &output));
-    TEST_ASSERT_EQUAL_INT32(70, output);
-
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_linear_interpolate_q8(100, 300, 128, &output));
-    TEST_ASSERT_EQUAL_INT32(200, output);
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_linear_interpolate_q8(300, 100, 64, &output));
-    TEST_ASSERT_EQUAL_INT32(250, output);
-}
-
-static void test_dsp_math_edge_cases(void)
-{
-    hal_i32 output = 0;
-
-    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_add(0, 0));
-    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_subtract(0, 0));
-    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_multiply(0, HAL_I32_MIN));
-    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_multiply(HAL_I32_MAX, 0));
-    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_absolute(0));
-    TEST_ASSERT_EQUAL_INT32(0, dsp_saturating_multiply_q8(HAL_I32_MAX, 0));
-    TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, dsp_saturating_multiply_q8(HAL_I32_MIN, 256));
-
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_clamp(99, 10, 10, &output));
-    TEST_ASSERT_EQUAL_INT32(10, output);
-
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_deadband(10, 10, &output));
     TEST_ASSERT_EQUAL_INT32(0, output);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_deadband(-10, 10, &output));
@@ -65,18 +57,31 @@ static void test_dsp_math_edge_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_deadband(15, 0, &output));
     TEST_ASSERT_EQUAL_INT32(15, output);
 
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_slew_limit(100, 200, 30, &output));
+    TEST_ASSERT_EQUAL_INT32(130, output);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_slew_limit(100, 50, 30, &output));
+    TEST_ASSERT_EQUAL_INT32(70, output);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_slew_limit(100, 200, 0, &output));
     TEST_ASSERT_EQUAL_INT32(100, output);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_slew_limit(100, 115, 30, &output));
     TEST_ASSERT_EQUAL_INT32(115, output);
+}
 
+static void test_dsp_linear_interpolate_q8(void)
+{
+    hal_i32 output = 0;
+
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_linear_interpolate_q8(100, 300, 128, &output));
+    TEST_ASSERT_EQUAL_INT32(200, output);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_linear_interpolate_q8(300, 100, 64, &output));
+    TEST_ASSERT_EQUAL_INT32(250, output);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_linear_interpolate_q8(100, 300, 0, &output));
     TEST_ASSERT_EQUAL_INT32(100, output);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dsp_linear_interpolate_q8(100, 300, 256, &output));
     TEST_ASSERT_EQUAL_INT32(300, output);
 }
 
-static void test_dsp_math_worst_cases(void)
+static void test_dsp_rail_to_rail_saturation(void)
 {
     static const hal_i32 rails[6] = {HAL_I32_MIN, HAL_I32_MIN + 1, -256, 256, HAL_I32_MAX - 1,
                                      HAL_I32_MAX};
@@ -119,7 +124,7 @@ static void test_dsp_math_worst_cases(void)
     }
 }
 
-static void test_dsp_math_failure_cases(void)
+static void test_dsp_rejects_invalid_bounds_and_null(void)
 {
     hal_i32 untouched = 77;
 
@@ -144,9 +149,11 @@ static void test_dsp_math_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_dsp_math_good_cases);
-    RUN_TEST(test_dsp_math_edge_cases);
-    RUN_TEST(test_dsp_math_worst_cases);
-    RUN_TEST(test_dsp_math_failure_cases);
+    RUN_TEST(test_dsp_saturating_add_subtract_and_absolute);
+    RUN_TEST(test_dsp_saturating_multiply_and_q8);
+    RUN_TEST(test_dsp_clamp_deadband_and_slew_limit);
+    RUN_TEST(test_dsp_linear_interpolate_q8);
+    RUN_TEST(test_dsp_rail_to_rail_saturation);
+    RUN_TEST(test_dsp_rejects_invalid_bounds_and_null);
     return UNITY_END();
 }

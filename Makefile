@@ -12,8 +12,8 @@ PYTHON := uv run python
 WARN := -std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion \
         -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wundef \
         -Wdouble-promotion -Wswitch-default -Wswitch-enum -Wpointer-arith -Wwrite-strings
-CFLAGS := $(WARN) -Iinclude -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
-COV_FLAGS := $(WARN) -Iinclude -g -O0 -fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc
+CFLAGS := $(WARN) -Iinclude -MMD -MP -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
+COV_FLAGS := $(WARN) -Iinclude -MMD -MP -g -O0 -fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc
 EMBED_FLAGS := $(WARN) -Iinclude -g -Os -ffreestanding -ffunction-sections -fdata-sections -Wstack-usage=256
 RP2040_FLAGS := $(EMBED_FLAGS) -mcpu=cortex-m0plus -mthumb
 RP2350_FLAGS := $(EMBED_FLAGS) -mcpu=cortex-m33 -mthumb
@@ -55,12 +55,12 @@ IMAGES := $(BUILD)/rp2040/flash/firmware.elf $(BUILD)/rp2040/sram/firmware.elf \
 HOST_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(HOST_SRC))
 COV_OBJ := $(patsubst %.c,$(COV_DIR)/obj/%.o,$(HOST_SRC))
 TEST_SRC := $(sort $(wildcard tests/test_*.c))
-TESTS := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
-COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/%,$(TEST_SRC))
+TESTS := $(patsubst tests/%.c,$(BUILD)/tests/%,$(TEST_SRC))
+COV_TESTS := $(patsubst tests/%.c,$(COV_DIR)/tests/%,$(TEST_SRC))
+DEPS := $(HOST_OBJ:.o=.d) $(COV_OBJ:.o=.d) $(TESTS:=.d) $(COV_TESTS:=.d)
 
 .PHONY: all check gen gen-check test coverage test-all lint cross clean \
-        hw-check hw-load hw-smoke hw-trace hw-rpc \
-        $(RP2040_GEN) $(RP2350_GEN) $(ESP32C6_GEN)
+        hw-check hw-load hw-smoke hw-trace hw-rpc
 
 all: check
 
@@ -72,29 +72,29 @@ gen:
 gen-check:
 	$(PYTHON) tools/wiregen.py --check
 
-$(BUILD)/obj/%.o: %.c $(wildcard include/*/*.h)
+$(BUILD)/obj/%.o: %.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(BUILD)/test_%: tests/test_%.c $(HOST_OBJ) tests/min_test.h $(wildcard include/*/*.h)
-	@mkdir -p $(BUILD)
+$(BUILD)/tests/test_%: tests/test_%.c $(HOST_OBJ)
+	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -Itests -o $@ $< $(HOST_OBJ)
 
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
 
-$(COV_DIR)/obj/%.o: %.c $(wildcard include/*/*.h)
+$(COV_DIR)/obj/%.o: %.c
 	@mkdir -p $(@D)
 	$(COV_CC) $(COV_FLAGS) -c -o $@ $<
 
-$(COV_DIR)/test_%: tests/test_%.c $(COV_OBJ) tests/min_test.h $(wildcard include/*/*.h)
-	@mkdir -p $(COV_DIR)
+$(COV_DIR)/tests/test_%: tests/test_%.c $(COV_OBJ)
+	@mkdir -p $(@D)
 	$(COV_CC) $(COV_FLAGS) -Itests -o $@ $< $(COV_OBJ)
 
 coverage: $(COV_TESTS)
-	@rm -f $(COV_DIR)/*.profraw $(COV_DIR)/merged.profdata
+	@rm -f $(COV_DIR)/tests/*.profraw $(COV_DIR)/merged.profdata
 	@for t in $(COV_TESTS); do LLVM_PROFILE_FILE="$$t.profraw" ./$$t || exit 1; done
-	@$(LLVM_PROFDATA) merge -sparse $(COV_DIR)/*.profraw -o $(COV_DIR)/merged.profdata
+	@$(LLVM_PROFDATA) merge -sparse $(COV_DIR)/tests/*.profraw -o $(COV_DIR)/merged.profdata
 	@$(LLVM_COV) report --show-branch-summary --show-mcdc-summary \
 		-instr-profile=$(COV_DIR)/merged.profdata \
 		$(firstword $(COV_TESTS)) $(patsubst %,-object %,$(wordlist 2,$(words $(COV_TESTS)),$(COV_TESTS))) \
@@ -167,13 +167,13 @@ SRAM_BOOT_esp32c6 = -c "load_image image.elf" -c "verify_image image.elf" -c "re
 LOAD_CMD_flash = -c "program image.elf verify reset exit"
 LOAD_CMD_sram = -c init -c "reset halt" $(SRAM_BOOT_$(HW_FAMILY)) -c resume -c shutdown
 
-$(RP2040_GEN): tools/wiregen.py
+$(RP2040_GEN): tools/wiregen.py $(BOARD_rp2040)
 	$(PYTHON) tools/wiregen.py --board "$(BOARD_rp2040)" --root $(BUILD)/rp2040
 
-$(RP2350_GEN): tools/wiregen.py
+$(RP2350_GEN): tools/wiregen.py $(BOARD_rp2350)
 	$(PYTHON) tools/wiregen.py --board "$(BOARD_rp2350)" --root $(BUILD)/rp2350
 
-$(ESP32C6_GEN): tools/wiregen.py
+$(ESP32C6_GEN): tools/wiregen.py $(BOARD_esp32c6)
 	$(PYTHON) tools/wiregen.py --board "$(BOARD_esp32c6)" --root $(BUILD)/esp32c6
 
 $(BUILD)/rp2040/flash/firmware.elf: $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC) $(HEADERS) $(RP2040_DIR)/rp2040.ld
@@ -223,3 +223,5 @@ hw-rpc: cross
 
 clean:
 	rm -rf $(BUILD)
+
+-include $(DEPS)

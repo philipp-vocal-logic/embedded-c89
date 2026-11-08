@@ -13,7 +13,7 @@ void tearDown(void)
 {
 }
 
-static void test_dlt_ringbuffer_good_cases(void)
+static void test_dlt_ringbuffer_logs_reads_and_pops_packets(void)
 {
     static const hal_u8 ecu_id[DLT_ID_LENGTH] = {(hal_u8)'E', (hal_u8)'C', (hal_u8)'U', (hal_u8)'1'};
     static const hal_u8 app_id[DLT_ID_LENGTH] = {(hal_u8)'A', (hal_u8)'P', (hal_u8)'P', (hal_u8)'1'};
@@ -44,7 +44,7 @@ static void test_dlt_ringbuffer_good_cases(void)
     TEST_ASSERT_EQUAL_UINT8(0U, dlt_ringbuffer_count(&ring));
 }
 
-static void test_dlt_ringbuffer_edge_cases(void)
+static void test_dlt_ringbuffer_full_slot_and_zero_padding(void)
 {
     hal_u8 max_packet[DLT_RINGBUFFER_SLOT_BYTES];
     hal_u8 short_packet[1] = {0xAAU};
@@ -108,15 +108,15 @@ static void test_dlt_ringbuffer_overwrite_oldest(void)
     TEST_ASSERT_EQUAL_UINT32(4U, dlt_ringbuffer_overwrites(&ring));
 }
 
-static void test_dlt_ringbuffer_failure_cases(void)
+static void test_dlt_ringbuffer_rejects_invalid_capacity_and_bounds(void)
 {
     hal_u8 sample = 0x55U;
     hal_u8 out_packet[DLT_RINGBUFFER_SLOT_BYTES];
     hal_u8 out_length = 0U;
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_init(HAL_NULL, 4U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_write(&sample, 1U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_init(&ring, 0U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_write(&sample, 1U));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG, dlt_ringbuffer_init(&ring, (hal_u8)(DLT_RINGBUFFER_MAX_SLOTS + 1U)));
 
@@ -154,9 +154,9 @@ static void test_dlt_ringbuffer_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_dlt_ringbuffer_good_cases);
-    RUN_TEST(test_dlt_ringbuffer_edge_cases);
+    RUN_TEST(test_dlt_ringbuffer_logs_reads_and_pops_packets);
+    RUN_TEST(test_dlt_ringbuffer_full_slot_and_zero_padding);
     RUN_TEST(test_dlt_ringbuffer_overwrite_oldest);
-    RUN_TEST(test_dlt_ringbuffer_failure_cases);
+    RUN_TEST(test_dlt_ringbuffer_rejects_invalid_capacity_and_bounds);
     return UNITY_END();
 }

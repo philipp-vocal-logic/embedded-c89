@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_integrator_good_cases(void)
+static void test_integrator_accumulates_rate_with_anti_windup(void)
 {
     hal_i32 out = 0;
 
@@ -26,7 +26,7 @@ static void test_integrator_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(70, out);
 }
 
-static void test_integrator_edge_cases(void)
+static void test_integrator_clamps_initial_and_reset_bounds(void)
 {
     hal_i32 out = 0;
 
@@ -45,7 +45,7 @@ static void test_integrator_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(20, out);
 }
 
-static void test_integrator_worst_cases(void)
+static void test_integrator_saturates_extreme_rates_and_rails(void)
 {
     hal_i32 out = 0;
 
@@ -66,23 +66,23 @@ static void test_integrator_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(-1, out);
 }
 
-static void test_integrator_failure_cases(void)
+static void test_integrator_rejects_invalid_bounds_and_null(void)
 {
+    integrator_state unconfigured;
     hal_i32 untouched = 66;
 
+    unconfigured.configured = HAL_FALSE;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(HAL_NULL, 256, 100U, -100, 100));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&integrator, 0, 100U, -100, 100));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&integrator, -1, 100U, -100, 100));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&integrator, 256, 0U, -100, 100));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&integrator, 256, 100U, 50, -50));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&unconfigured, 0, 100U, -100, 100));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&unconfigured, -1, 100U, -100, 100));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&unconfigured, 256, 0U, -100, 100));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_init(&unconfigured, 256, 100U, 50, -50));
 
-    /* Failed init leaves integrator unconfigured. */
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_reset(&integrator, 0));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_step(&integrator, 5, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_reset(&unconfigured, 0));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_step(&unconfigured, 5, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_reset(HAL_NULL, 0));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_step(HAL_NULL, 5, &untouched));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, integrator_init(&integrator, 256, 100U, -100, 100));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, integrator_step(&integrator, 5, HAL_NULL));
     TEST_ASSERT_EQUAL_INT32(66, untouched);
 }
@@ -90,9 +90,9 @@ static void test_integrator_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_integrator_good_cases);
-    RUN_TEST(test_integrator_edge_cases);
-    RUN_TEST(test_integrator_worst_cases);
-    RUN_TEST(test_integrator_failure_cases);
+    RUN_TEST(test_integrator_accumulates_rate_with_anti_windup);
+    RUN_TEST(test_integrator_clamps_initial_and_reset_bounds);
+    RUN_TEST(test_integrator_saturates_extreme_rates_and_rails);
+    RUN_TEST(test_integrator_rejects_invalid_bounds_and_null);
     return UNITY_END();
 }

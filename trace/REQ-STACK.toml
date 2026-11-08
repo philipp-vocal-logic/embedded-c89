@@ -5,8 +5,8 @@ acceptance = [
     "Report HAL_ERR_FULL, HAL_ERR_EMPTY, HAL_ERR_RANGE, and HAL_ERR_ARG on invalid operations.",
 ]
 tests = [
-    "tests/test_lifo_stack.c::test_lifo_stack_edge_cases",
-    "tests/test_lifo_stack.c::test_lifo_stack_failure_cases",
-    "tests/test_lifo_stack.c::test_lifo_stack_good_cases",
-    "tests/test_lifo_stack.c::test_lifo_stack_worst_cases",
+    "tests/test_lifo_stack.c::test_lifo_stack_fills_and_drains_maximum_capacity",
+    "tests/test_lifo_stack.c::test_lifo_stack_pushes_peeks_and_pops_in_lifo_order",
+    "tests/test_lifo_stack.c::test_lifo_stack_rejects_invalid_capacity_and_bounds",
+    "tests/test_lifo_stack.c::test_lifo_stack_single_slot_and_clear",
 ]

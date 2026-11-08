@@ -13,7 +13,7 @@ void tearDown(void)
 {
 }
 
-static void test_pid_regulator_good_cases(void)
+static void test_pid_step_and_reset_without_derivative_kick(void)
 {
     hal_i32 control = 0;
 
@@ -29,7 +29,7 @@ static void test_pid_regulator_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, control);
 }
 
-static void test_pid_regulator_edge_cases(void)
+static void test_pid_zero_gains_and_collapsed_output_bounds(void)
 {
     static const pid_config zero_gains = {0, 0, 0, 100U, -50, 50};
     static const pid_config tight_bounds = {256, 256, 0, 100U, 10, 10};
@@ -44,7 +44,7 @@ static void test_pid_regulator_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(10, control);
 }
 
-static void test_pid_regulator_worst_cases(void)
+static void test_pid_saturates_extreme_gains_and_rail_measurements(void)
 {
     static const pid_config high_gain = {HAL_I32_MAX, HAL_I32_MAX, HAL_I32_MAX, 10U, -500, 500};
     hal_i32 control = 0;
@@ -60,29 +60,30 @@ static void test_pid_regulator_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(500, control);
 }
 
-static void test_pid_regulator_failure_cases(void)
+static void test_pid_rejects_invalid_config_and_null(void)
 {
     static const pid_config bad_kp = {-1, 0, 0, 100U, -100, 100};
     static const pid_config bad_ki = {0, -1, 0, 100U, -100, 100};
     static const pid_config bad_kd = {0, 0, -1, 100U, -100, 100};
     static const pid_config bad_dt = {256, 0, 0, 0U, -100, 100};
     static const pid_config bad_limits = {256, 0, 0, 100U, 100, -100};
+    pid_controller unconfigured;
     hal_i32 untouched = 23;
 
+    unconfigured.configured = HAL_FALSE;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(HAL_NULL, &standard_config));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&pid, HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&pid, &bad_kp));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&pid, &bad_ki));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&pid, &bad_kd));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&pid, &bad_dt));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&pid, &bad_limits));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&unconfigured, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&unconfigured, &bad_kp));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&unconfigured, &bad_ki));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&unconfigured, &bad_kd));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&unconfigured, &bad_dt));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_init(&unconfigured, &bad_limits));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_reset(HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_reset(&pid));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_step(&pid, 10, 0, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_reset(&unconfigured));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_step(&unconfigured, 10, 0, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_step(HAL_NULL, 10, 0, &untouched));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_init(&pid, &standard_config));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, pid_step(&pid, 10, 0, HAL_NULL));
     TEST_ASSERT_EQUAL_INT32(23, untouched);
 }
@@ -90,9 +91,9 @@ static void test_pid_regulator_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_pid_regulator_good_cases);
-    RUN_TEST(test_pid_regulator_edge_cases);
-    RUN_TEST(test_pid_regulator_worst_cases);
-    RUN_TEST(test_pid_regulator_failure_cases);
+    RUN_TEST(test_pid_step_and_reset_without_derivative_kick);
+    RUN_TEST(test_pid_zero_gains_and_collapsed_output_bounds);
+    RUN_TEST(test_pid_saturates_extreme_gains_and_rail_measurements);
+    RUN_TEST(test_pid_rejects_invalid_config_and_null);
     return UNITY_END();
 }

@@ -9,7 +9,7 @@ void tearDown(void)
 {
 }
 
-static void test_crc16_good_cases(void)
+static void test_crc16_computes_ccitt_bytes_and_words(void)
 {
     /* Standard ASCII "123456789" CRC-16-CCITT (0xFFFF seed, 0x1021 poly) = 0x29B1. */
     static const hal_u8 ascii_digits[9] = {0x31U, 0x32U, 0x33U, 0x34U, 0x35U,
@@ -27,7 +27,7 @@ static void test_crc16_good_cases(void)
     TEST_ASSERT_TRUE(crc16_ccitt_words(words_a, 2U) != crc16_ccitt_words(words_b, 2U));
 }
 
-static void test_crc16_edge_cases(void)
+static void test_crc16_zero_length_and_seed_masking(void)
 {
     static const hal_i32 zero_word[1] = {0};
 
@@ -38,7 +38,7 @@ static void test_crc16_edge_cases(void)
                              crc16_ccitt_byte(0x1234FFFFU, 0xA5U));
 }
 
-static void test_crc16_worst_cases(void)
+static void test_crc16_deterministic_across_word_extremes(void)
 {
     static const hal_i32 extreme_words[4] = {HAL_I32_MIN, -1, 0, HAL_I32_MAX};
     hal_u32 first_pass = crc16_ccitt_words(extreme_words, 4U);
@@ -48,7 +48,7 @@ static void test_crc16_worst_cases(void)
     TEST_ASSERT_TRUE(first_pass <= 0xFFFFU);
 }
 
-static void test_crc16_failure_cases(void)
+static void test_crc16_null_words_returns_initial_seed(void)
 {
     /* NULL word pointer safely returns CRC16_CCITT_INIT without dereferencing. */
     TEST_ASSERT_EQUAL_UINT32(CRC16_CCITT_INIT, crc16_ccitt_words(HAL_NULL, 4U));
@@ -57,9 +57,9 @@ static void test_crc16_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_crc16_good_cases);
-    RUN_TEST(test_crc16_edge_cases);
-    RUN_TEST(test_crc16_worst_cases);
-    RUN_TEST(test_crc16_failure_cases);
+    RUN_TEST(test_crc16_computes_ccitt_bytes_and_words);
+    RUN_TEST(test_crc16_zero_length_and_seed_masking);
+    RUN_TEST(test_crc16_deterministic_across_word_extremes);
+    RUN_TEST(test_crc16_null_words_returns_initial_seed);
     return UNITY_END();
 }

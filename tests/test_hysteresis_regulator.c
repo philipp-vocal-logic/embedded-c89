@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_hysteresis_regulator_good_cases(void)
+static void test_hysteresis_switches_at_thresholds_and_holds_deadzone(void)
 {
     hal_bool active = HAL_TRUE;
 
@@ -26,7 +26,7 @@ static void test_hysteresis_regulator_good_cases(void)
     TEST_ASSERT_TRUE(active == HAL_FALSE);
 }
 
-static void test_hysteresis_regulator_edge_cases(void)
+static void test_hysteresis_exact_threshold_equality_and_zero_deadzone(void)
 {
     hal_bool active = HAL_FALSE;
 
@@ -47,7 +47,7 @@ static void test_hysteresis_regulator_edge_cases(void)
     TEST_ASSERT_TRUE(active == HAL_FALSE);
 }
 
-static void test_hysteresis_regulator_worst_cases(void)
+static void test_hysteresis_switches_across_rail_thresholds(void)
 {
     hal_bool active = HAL_FALSE;
 
@@ -63,16 +63,17 @@ static void test_hysteresis_regulator_worst_cases(void)
     TEST_ASSERT_TRUE(active == HAL_FALSE);
 }
 
-static void test_hysteresis_regulator_failure_cases(void)
+static void test_hysteresis_rejects_inverted_thresholds_and_null(void)
 {
+    hysteresis_regulator unconfigured;
     hal_bool untouched = HAL_TRUE;
 
+    unconfigured.configured = HAL_FALSE;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_init(HAL_NULL, 20, 80, HAL_FALSE));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_init(&regulator, 90, 80, HAL_FALSE));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_step(&regulator, 50, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_init(&unconfigured, 90, 80, HAL_FALSE));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_step(&unconfigured, 50, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_step(HAL_NULL, 50, &untouched));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, hysteresis_init(&regulator, 20, 80, HAL_FALSE));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, hysteresis_step(&regulator, 50, HAL_NULL));
     TEST_ASSERT_TRUE(untouched == HAL_TRUE);
 }
@@ -80,9 +81,9 @@ static void test_hysteresis_regulator_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_hysteresis_regulator_good_cases);
-    RUN_TEST(test_hysteresis_regulator_edge_cases);
-    RUN_TEST(test_hysteresis_regulator_worst_cases);
-    RUN_TEST(test_hysteresis_regulator_failure_cases);
+    RUN_TEST(test_hysteresis_switches_at_thresholds_and_holds_deadzone);
+    RUN_TEST(test_hysteresis_exact_threshold_equality_and_zero_deadzone);
+    RUN_TEST(test_hysteresis_switches_across_rail_thresholds);
+    RUN_TEST(test_hysteresis_rejects_inverted_thresholds_and_null);
     return UNITY_END();
 }

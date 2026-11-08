@@ -5,8 +5,8 @@ acceptance = [
     "Reject NULL pointers, uninitialized state, and invalid saturation bounds.",
 ]
 tests = [
-    "tests/test_integrator.c::test_integrator_edge_cases",
-    "tests/test_integrator.c::test_integrator_failure_cases",
-    "tests/test_integrator.c::test_integrator_good_cases",
-    "tests/test_integrator.c::test_integrator_worst_cases",
+    "tests/test_integrator.c::test_integrator_accumulates_rate_with_anti_windup",
+    "tests/test_integrator.c::test_integrator_clamps_initial_and_reset_bounds",
+    "tests/test_integrator.c::test_integrator_rejects_invalid_bounds_and_null",
+    "tests/test_integrator.c::test_integrator_saturates_extreme_rates_and_rails",
 ]

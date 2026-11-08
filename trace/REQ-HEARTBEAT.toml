@@ -5,8 +5,9 @@ acceptance = [
     "Trace heartbeat state and faults via DLT and support manual RPC mode control.",
 ]
 tests = [
-    "tests/test_app.c::test_heartbeat_counts_write_faults",
-    "tests/test_app.c::test_heartbeat_manual_mode_waits_for_scheduled_flag",
-    "tests/test_app.c::test_heartbeat_toggles_each_run",
-    "tests/test_app.c::test_heartbeat_traces_state_and_faults_to_sram_ringbuffer",
+    "tests/test_app_heartbeat.c::test_heartbeat_counts_write_faults_and_recovers",
+    "tests/test_app_heartbeat.c::test_heartbeat_manual_mode_waits_for_scheduled_flag",
+    "tests/test_app_heartbeat.c::test_heartbeat_rejects_invalid_or_faulty_init",
+    "tests/test_app_heartbeat.c::test_heartbeat_toggles_each_run",
+    "tests/test_app_heartbeat.c::test_heartbeat_traces_state_and_faults_to_sram_ringbuffer",
 ]

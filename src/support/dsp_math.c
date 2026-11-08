@@ -121,11 +121,9 @@ hal_status dsp_slew_limit(hal_i32 current, hal_i32 target, hal_i32 max_step, hal
     hal_status status = HAL_ERR_ARG;
     if ((next_out != HAL_NULL) && (max_step >= 0))
     {
-        hal_i32 up_limit = dsp_saturating_add(current, max_step);
         hal_i32 down_limit = dsp_saturating_subtract(current, max_step);
-        hal_i32 upper_clamped = (target > up_limit) ? up_limit : target;
-        *next_out = (upper_clamped < down_limit) ? down_limit : upper_clamped;
-        status = HAL_OK;
+        hal_i32 up_limit = dsp_saturating_add(current, max_step);
+        status = dsp_clamp(target, down_limit, up_limit, next_out);
     }
     return status;
 }

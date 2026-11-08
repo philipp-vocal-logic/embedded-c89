@@ -5,8 +5,10 @@ acceptance = [
     "Reject NULL output pointers and invalid range or step bounds.",
 ]
 tests = [
-    "tests/test_dsp_math.c::test_dsp_math_edge_cases",
-    "tests/test_dsp_math.c::test_dsp_math_failure_cases",
-    "tests/test_dsp_math.c::test_dsp_math_good_cases",
-    "tests/test_dsp_math.c::test_dsp_math_worst_cases",
+    "tests/test_dsp_math.c::test_dsp_clamp_deadband_and_slew_limit",
+    "tests/test_dsp_math.c::test_dsp_linear_interpolate_q8",
+    "tests/test_dsp_math.c::test_dsp_rail_to_rail_saturation",
+    "tests/test_dsp_math.c::test_dsp_rejects_invalid_bounds_and_null",
+    "tests/test_dsp_math.c::test_dsp_saturating_add_subtract_and_absolute",
+    "tests/test_dsp_math.c::test_dsp_saturating_multiply_and_q8",
 ]

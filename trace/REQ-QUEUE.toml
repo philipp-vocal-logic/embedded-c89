@@ -5,8 +5,8 @@ acceptance = [
     "Report HAL_ERR_FULL, HAL_ERR_EMPTY, HAL_ERR_RANGE, and HAL_ERR_ARG on invalid operations.",
 ]
 tests = [
-    "tests/test_ring_queue.c::test_ring_queue_edge_cases",
-    "tests/test_ring_queue.c::test_ring_queue_failure_cases",
-    "tests/test_ring_queue.c::test_ring_queue_good_cases",
-    "tests/test_ring_queue.c::test_ring_queue_worst_cases",
+    "tests/test_ring_queue.c::test_ring_queue_pushes_peeks_and_pops_in_fifo_order",
+    "tests/test_ring_queue.c::test_ring_queue_rejects_invalid_capacity_and_bounds",
+    "tests/test_ring_queue.c::test_ring_queue_sustains_full_capacity_wrap_cycles",
+    "tests/test_ring_queue.c::test_ring_queue_wraps_indices_and_clears",
 ]

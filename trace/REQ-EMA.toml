@@ -5,8 +5,8 @@ acceptance = [
     "Reject NULL pointers and alpha values outside 1..256.",
 ]
 tests = [
-    "tests/test_ema_filter.c::test_ema_filter_edge_cases",
-    "tests/test_ema_filter.c::test_ema_filter_failure_cases",
-    "tests/test_ema_filter.c::test_ema_filter_good_cases",
-    "tests/test_ema_filter.c::test_ema_filter_worst_cases",
+    "tests/test_ema_filter.c::test_ema_filter_minimum_and_unity_alpha_bounds",
+    "tests/test_ema_filter.c::test_ema_filter_rail_to_rail_swings_without_overflow",
+    "tests/test_ema_filter.c::test_ema_filter_rejects_invalid_alpha_and_null",
+    "tests/test_ema_filter.c::test_ema_filter_smooths_step_and_resets_seed",
 ]

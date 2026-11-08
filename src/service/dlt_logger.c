@@ -26,7 +26,7 @@ static hal_u8 encode_frame(
 {
     hal_u8 index;
     hal_u32 ticks = timestamp_ms * HAL_DLT_TICKS_PER_MS;
-    hal_u8 packet_length = (hal_u8)(DLT_PACKET_HEADER_BYTES + 4U + (4U * argument_count));
+    hal_u8 packet_length = (hal_u8)(DLT_PAYLOAD_OFFSET + (4U * argument_count));
     frame[0] = (hal_u8)'D';
     frame[1] = (hal_u8)'L';
     frame[2] = (hal_u8)'S';
@@ -42,13 +42,15 @@ static hal_u8 encode_frame(
     frame[14] = (hal_u8)((ticks >> 8U) & 0xFFU);
     frame[15] = (hal_u8)(ticks & 0xFFU);
     frame[16] = (hal_u8)((hal_u32)severity << 4U);
-    frame[17] = argument_count;
+    frame[DLT_SERIAL_HEADER_BYTES + DLT_ARGC_OFFSET] = argument_count;
     copy_identifier(&frame[18], logger->application_id);
     copy_identifier(&frame[22], logger->context_id);
-    write_u32_le(&frame[26], message_id);
+    write_u32_le(&frame[DLT_SERIAL_HEADER_BYTES + DLT_PACKET_HEADER_BYTES], message_id);
     for (index = 0U; index < argument_count; index++)
     {
-        write_u32_le(&frame[30U + (4U * index)], (hal_u32)arguments[index]);
+        write_u32_le(
+            &frame[DLT_SERIAL_HEADER_BYTES + DLT_PAYLOAD_OFFSET + (4U * index)],
+            (hal_u32)arguments[index]);
     }
     return packet_length;
 }

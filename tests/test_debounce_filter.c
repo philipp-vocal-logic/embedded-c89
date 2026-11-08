@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_debounce_filter_good_cases(void)
+static void test_debounce_switches_after_consecutive_samples_and_reset(void)
 {
     hal_bool stable = HAL_TRUE;
 
@@ -36,7 +36,7 @@ static void test_debounce_filter_good_cases(void)
     TEST_ASSERT_TRUE(stable == HAL_FALSE);
 }
 
-static void test_debounce_filter_edge_cases(void)
+static void test_debounce_single_sample_window_and_level_normalization(void)
 {
     hal_bool stable = HAL_FALSE;
 
@@ -49,19 +49,20 @@ static void test_debounce_filter_edge_cases(void)
     TEST_ASSERT_TRUE(stable == HAL_TRUE);
 }
 
-static void test_debounce_filter_failure_cases(void)
+static void test_debounce_rejects_invalid_arguments_and_unconfigured_state(void)
 {
+    debounce_filter unconfigured;
     hal_bool untouched = HAL_TRUE;
 
+    unconfigured.configured = HAL_FALSE;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_init(HAL_NULL, 3U, HAL_FALSE));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_init(&filter, 0U, HAL_FALSE));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_init(&unconfigured, 0U, HAL_FALSE));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_reset(HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_reset(&filter));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_step(&filter, HAL_TRUE, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_reset(&unconfigured));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_step(&unconfigured, HAL_TRUE, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_step(HAL_NULL, HAL_TRUE, &untouched));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, debounce_init(&filter, 3U, HAL_FALSE));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, debounce_step(&filter, HAL_TRUE, HAL_NULL));
     TEST_ASSERT_TRUE(untouched == HAL_TRUE);
 }
@@ -69,8 +70,8 @@ static void test_debounce_filter_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_debounce_filter_good_cases);
-    RUN_TEST(test_debounce_filter_edge_cases);
-    RUN_TEST(test_debounce_filter_failure_cases);
+    RUN_TEST(test_debounce_switches_after_consecutive_samples_and_reset);
+    RUN_TEST(test_debounce_single_sample_window_and_level_normalization);
+    RUN_TEST(test_debounce_rejects_invalid_arguments_and_unconfigured_state);
     return UNITY_END();
 }

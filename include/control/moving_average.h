@@ -3,15 +3,14 @@
 #define MOVING_AVERAGE_H
 
 #include "hal/hal_types.h"
+#include "support/ring_queue.h"
 
 #define MOVING_AVERAGE_MAX_WINDOW 8U
 
 typedef struct
 {
-    hal_i32 history[MOVING_AVERAGE_MAX_WINDOW];
+    ring_queue queue;
     hal_u8 window;
-    hal_u8 cursor;
-    hal_u8 count;
 } moving_average;
 
 hal_status moving_average_init(moving_average *filter, hal_u8 window);

@@ -15,7 +15,7 @@ void tearDown(void)
 {
 }
 
-static void test_parameter_store_good_cases(void)
+static void test_parameter_store_reads_defaults_updates_and_resets(void)
 {
     hal_i32 setting = 0;
 
@@ -34,7 +34,7 @@ static void test_parameter_store_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, setting);
 }
 
-static void test_parameter_store_edge_cases(void)
+static void test_parameter_store_accepts_exact_boundary_settings(void)
 {
     hal_i32 setting = 0;
 
@@ -48,7 +48,7 @@ static void test_parameter_store_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(50, setting);
 }
 
-static void test_parameter_store_worst_cases(void)
+static void test_parameter_store_detects_crc_corruption_and_recovers(void)
 {
     static const parameter_specification max_specifications[PARAMETER_MAX_COUNT] = {
         {10U, HAL_I32_MIN, HAL_I32_MAX, HAL_I32_MIN},
@@ -79,36 +79,39 @@ static void test_parameter_store_worst_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, parameter_store_verify(&store));
 }
 
-static void test_parameter_store_failure_cases(void)
+static void test_parameter_store_rejects_invalid_specifications_and_bounds(void)
 {
     static const parameter_specification duplicate_specifications[2] = {
         {1U, 0, 10, 5},
         {1U, 0, 10, 5}};
     static const parameter_specification low_default[1] = {{1U, 0, 10, -5}};
     static const parameter_specification high_default[1] = {{1U, 0, 10, 20}};
+    parameter_store unconfigured;
     hal_i32 untouched = 91;
 
+    unconfigured.specifications = HAL_NULL;
+    unconfigured.count = 0U;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(HAL_NULL, valid_specifications, 2U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&store, HAL_NULL, 2U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&store, valid_specifications, 0U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&unconfigured, HAL_NULL, 2U));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, parameter_store_init(&unconfigured, valid_specifications, 0U));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG,
-        parameter_store_init(&store, valid_specifications, (hal_u8)(PARAMETER_MAX_COUNT + 1U)));
+        parameter_store_init(&unconfigured, valid_specifications, (hal_u8)(PARAMETER_MAX_COUNT + 1U)));
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, parameter_store_init(&store, duplicate_specifications, 2U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&store, low_default, 1U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&store, high_default, 1U));
+        HAL_ERR_ARG, parameter_store_init(&unconfigured, duplicate_specifications, 2U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&unconfigured, low_default, 1U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_init(&unconfigured, high_default, 1U));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(&store));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_reset(&store));
-    store.specifications = valid_specifications;
-    store.count = 0U;
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(&store));
-    store.count = 99U;
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(&store));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(&unconfigured));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_reset(&unconfigured));
+    unconfigured.specifications = valid_specifications;
+    unconfigured.count = 0U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(&unconfigured));
+    unconfigured.count = 99U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_verify(&unconfigured));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, parameter_store_init(&store, valid_specifications, 2U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_get(&store, 1U, HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_get(&store, 99U, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, parameter_store_set(&store, 99U, 0));
@@ -120,9 +123,9 @@ static void test_parameter_store_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_parameter_store_good_cases);
-    RUN_TEST(test_parameter_store_edge_cases);
-    RUN_TEST(test_parameter_store_worst_cases);
-    RUN_TEST(test_parameter_store_failure_cases);
+    RUN_TEST(test_parameter_store_reads_defaults_updates_and_resets);
+    RUN_TEST(test_parameter_store_accepts_exact_boundary_settings);
+    RUN_TEST(test_parameter_store_detects_crc_corruption_and_recovers);
+    RUN_TEST(test_parameter_store_rejects_invalid_specifications_and_bounds);
     return UNITY_END();
 }

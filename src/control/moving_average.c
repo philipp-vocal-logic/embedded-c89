@@ -1,33 +1,25 @@
 #include "control/moving_average.h"
 #include "support/dsp_math.h"
 
-static void clear_average_history(moving_average *filter)
+static hal_i32 compute_window_mean(ring_queue *queue)
 {
-    hal_u8 index;
-    for (index = 0U; index < MOVING_AVERAGE_MAX_WINDOW; index++)
+    hal_i32 mean = 0;
+    hal_u8 count = ring_queue_count(queue);
+    if (count <= 1U)
     {
-        filter->history[index] = 0;
-    }
-    filter->cursor = 0U;
-    filter->count = 0U;
-}
-
-static hal_i32 compute_window_mean(const moving_average *filter)
-{
-    hal_i32 mean;
-    if (filter->count == 1U)
-    {
-        mean = filter->history[0];
+        (void)ring_queue_peek(queue, &mean);
     }
     else
     {
         hal_u8 index;
-        hal_i32 denominator = (hal_i32)filter->count;
+        hal_i32 denominator = (hal_i32)count;
         hal_i32 quotient_sum = 0;
         hal_i32 remainder_sum = 0;
-        for (index = 0U; index < filter->count; index++)
+        for (index = 0U; index < count; index++)
         {
-            hal_i32 sample = filter->history[index];
+            hal_i32 sample = 0;
+            (void)ring_queue_pop(queue, &sample);
+            (void)ring_queue_push(queue, sample);
             quotient_sum = dsp_saturating_add(quotient_sum, sample / denominator);
             remainder_sum += sample % denominator;
         }
@@ -55,8 +47,7 @@ hal_status moving_average_init(moving_average *filter, hal_u8 window)
     if (filter != HAL_NULL)
     {
         filter->window = ((window > 0U) && (window <= MOVING_AVERAGE_MAX_WINDOW)) ? window : 0U;
-        clear_average_history(filter);
-        status = (filter->window > 0U) ? HAL_OK : HAL_ERR_ARG;
+        status = ring_queue_init(&filter->queue, filter->window);
     }
     return status;
 }
@@ -67,8 +58,7 @@ hal_status moving_average_reset(moving_average *filter)
     if ((filter != HAL_NULL) && (filter->window > 0U) &&
         (filter->window <= MOVING_AVERAGE_MAX_WINDOW))
     {
-        clear_average_history(filter);
-        status = HAL_OK;
+        status = ring_queue_clear(&filter->queue);
     }
     return status;
 }
@@ -79,13 +69,13 @@ hal_status moving_average_step(moving_average *filter, hal_i32 sample, hal_i32 *
     if ((filter != HAL_NULL) && (filtered != HAL_NULL) && (filter->window > 0U) &&
         (filter->window <= MOVING_AVERAGE_MAX_WINDOW))
     {
-        filter->history[filter->cursor] = sample;
-        filter->cursor = (hal_u8)((filter->cursor + 1U) % filter->window);
-        if (filter->count < filter->window)
+        if (ring_queue_is_full(&filter->queue) == HAL_TRUE)
         {
-            filter->count++;
+            hal_i32 oldest = 0;
+            (void)ring_queue_pop(&filter->queue, &oldest);
         }
-        *filtered = compute_window_mean(filter);
+        (void)ring_queue_push(&filter->queue, sample);
+        *filtered = compute_window_mean(&filter->queue);
         status = HAL_OK;
     }
     return status;

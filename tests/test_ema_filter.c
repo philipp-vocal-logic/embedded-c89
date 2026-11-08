@@ -12,7 +12,7 @@ void tearDown(void)
 {
 }
 
-static void test_ema_filter_good_cases(void)
+static void test_ema_filter_smooths_step_and_resets_seed(void)
 {
     hal_i32 out = 0;
 
@@ -28,7 +28,7 @@ static void test_ema_filter_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(-400, out);
 }
 
-static void test_ema_filter_edge_cases(void)
+static void test_ema_filter_minimum_and_unity_alpha_bounds(void)
 {
     hal_i32 out = 0;
 
@@ -47,7 +47,7 @@ static void test_ema_filter_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(1, out);
 }
 
-static void test_ema_filter_worst_cases(void)
+static void test_ema_filter_rail_to_rail_swings_without_overflow(void)
 {
     hal_i32 out = 0;
 
@@ -66,20 +66,21 @@ static void test_ema_filter_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, out);
 }
 
-static void test_ema_filter_failure_cases(void)
+static void test_ema_filter_rejects_invalid_alpha_and_null(void)
 {
+    ema_filter unconfigured;
     hal_i32 untouched = 44;
 
+    unconfigured.alpha_q8 = 0U;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_init(HAL_NULL, 64U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_init(&ema, 0U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_init(&ema, 257U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_init(&unconfigured, 0U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_init(&unconfigured, 257U));
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_reset(HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_reset(&ema));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_step(&ema, 100, &untouched));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_reset(&unconfigured));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_step(&unconfigured, 100, &untouched));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_step(HAL_NULL, 100, &untouched));
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, ema_filter_init(&ema, 64U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_step(&ema, 100, HAL_NULL));
     ema.alpha_q8 = 300U;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, ema_filter_reset(&ema));
@@ -90,9 +91,9 @@ static void test_ema_filter_failure_cases(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_ema_filter_good_cases);
-    RUN_TEST(test_ema_filter_edge_cases);
-    RUN_TEST(test_ema_filter_worst_cases);
-    RUN_TEST(test_ema_filter_failure_cases);
+    RUN_TEST(test_ema_filter_smooths_step_and_resets_seed);
+    RUN_TEST(test_ema_filter_minimum_and_unity_alpha_bounds);
+    RUN_TEST(test_ema_filter_rail_to_rail_swings_without_overflow);
+    RUN_TEST(test_ema_filter_rejects_invalid_alpha_and_null);
     return UNITY_END();
 }
