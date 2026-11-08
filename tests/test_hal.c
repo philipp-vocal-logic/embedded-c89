@@ -17,7 +17,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-HAL") */
 static void test_set_drives_active_level(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, hal_signal_configure(&led_high));
@@ -28,7 +27,6 @@ static void test_set_drives_active_level(void)
     TEST_ASSERT_TRUE(fake_port_output(4U) == HAL_FALSE); /* active low */
 }
 
-/* @trace("REQ-HAL") */
 static void test_get_inverts_active_low_input(void)
 {
     hal_bool active = HAL_TRUE;
@@ -42,7 +40,6 @@ static void test_get_inverts_active_low_input(void)
     TEST_ASSERT_TRUE(active == HAL_TRUE);
 }
 
-/* @trace("REQ-HAL") */
 static void test_all_pins_roundtrip(void)
 {
     hal_u8 pin;
@@ -56,7 +53,6 @@ static void test_all_pins_roundtrip(void)
     }
 }
 
-/* @trace("REQ-HAL") */
 static void test_rejects_invalid_use(void)
 {
     hal_bool active = HAL_TRUE;
@@ -76,7 +72,6 @@ static void test_rejects_invalid_use(void)
     TEST_ASSERT_TRUE(active == HAL_TRUE); /* untouched */
 }
 
-/* @trace("REQ-HAL") */
 static void test_faulty_pin_and_tick_port(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, hal_signal_configure(&led_high));

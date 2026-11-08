@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-INTEGRATOR") */
 static void test_integrator_good_cases(void)
 {
     hal_i32 out = 0;
@@ -27,7 +26,6 @@ static void test_integrator_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(70, out);
 }
 
-/* @trace("REQ-INTEGRATOR") */
 static void test_integrator_edge_cases(void)
 {
     hal_i32 out = 0;
@@ -47,7 +45,6 @@ static void test_integrator_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(20, out);
 }
 
-/* @trace("REQ-INTEGRATOR") */
 static void test_integrator_worst_cases(void)
 {
     hal_i32 out = 0;
@@ -69,7 +66,6 @@ static void test_integrator_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(-1, out);
 }
 
-/* @trace("REQ-INTEGRATOR") */
 static void test_integrator_failure_cases(void)
 {
     hal_i32 untouched = 66;

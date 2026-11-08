@@ -45,7 +45,7 @@ void tearDown(void);
     {                                                                                    \
         if (!(cond))                                                                     \
         {                                                                                \
-            (void)printf("%s:%d: FAIL: Expected TRUE: %s\n",                             \
+            (void)printf("%s:%d:FAIL: Expected TRUE: %s\n",                             \
                          __FILE__, __LINE__, #cond);                                     \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
@@ -57,7 +57,7 @@ void tearDown(void);
     {                                                                                    \
         if (cond)                                                                        \
         {                                                                                \
-            (void)printf("%s:%d: FAIL: Expected FALSE: %s\n",                            \
+            (void)printf("%s:%d:FAIL: Expected FALSE: %s\n",                            \
                          __FILE__, __LINE__, #cond);                                     \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
@@ -71,7 +71,7 @@ void tearDown(void);
         hal_i32 actual_i32 = (actual);                                                   \
         if (expected_i32 != actual_i32)                                                  \
         {                                                                                \
-            (void)printf("%s:%d: FAIL: Expected %d Was %d\n",                            \
+            (void)printf("%s:%d:FAIL: Expected %d Was %d\n",                            \
                          __FILE__, __LINE__, (int)expected_i32, (int)actual_i32);        \
             unity_current_failed = 1;                                                    \
             return;                                                                      \
@@ -85,7 +85,7 @@ void tearDown(void);
         hal_u32 actual_u32 = (actual);                                                   \
         if (expected_u32 != actual_u32)                                                  \
         {                                                                                \
-            (void)printf("%s:%d: FAIL: Expected %uU Was %uU\n",                          \
+            (void)printf("%s:%d:FAIL: Expected %uU Was %uU\n",                          \
                          __FILE__, __LINE__, (unsigned int)expected_u32,                 \
                          (unsigned int)actual_u32);                                      \
             unity_current_failed = 1;                                                    \
@@ -100,7 +100,7 @@ void tearDown(void);
         hal_u8 actual_u8 = (actual);                                                     \
         if (expected_u8 != actual_u8)                                                    \
         {                                                                                \
-            (void)printf("%s:%d: FAIL: Expected %uU Was %uU\n",                          \
+            (void)printf("%s:%d:FAIL: Expected %uU Was %uU\n",                          \
                          __FILE__, __LINE__, (unsigned int)expected_u8,                  \
                          (unsigned int)actual_u8);                                       \
             unity_current_failed = 1;                                                    \
@@ -115,7 +115,7 @@ void tearDown(void);
         hal_status actual_status = (actual);                                             \
         if (expected_status != actual_status)                                            \
         {                                                                                \
-            (void)printf("%s:%d: FAIL: Expected status %d Was %d\n",                     \
+            (void)printf("%s:%d:FAIL: Expected status %d Was %d\n",                     \
                          __FILE__, __LINE__, (int)expected_status, (int)actual_status);  \
             unity_current_failed = 1;                                                    \
             return;                                                                      \

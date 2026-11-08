@@ -22,7 +22,7 @@ main ──> wiring (generated) ──> app ──> hal <── port/host    (fa
 | scheduler | `include/scheduler`, `src/scheduler` | Static cooperative millisecond scheduler with overrun counter |
 | wiring | `board/*.toml` → `include/gen`, `src/gen` | Generated signal and task tables (`wiring_init()`) |
 
-Layering and the embedded C89 subset (no heap, stdio, floating point or `goto`) are enforced by `arch.toml`, and MISRA C:2012 by `cppcheck`.
+Layering and the embedded C89 subset (no heap, stdio, floating point or `goto`) are enforced by `.policy/architecture.toml`, and MISRA C:2012 by `cppcheck`.
 
 ## Usage
 

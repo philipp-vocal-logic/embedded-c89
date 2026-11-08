@@ -1,10 +1,6 @@
 [workflow]
 protected_paths = [
     ".policy/**",
-    "arch.toml",
-    "glossary.toml",
-    "symbols.toml",
-    "traceability.toml",
     ".github/**",
     ".githooks/**",
     "pyproject.toml",
@@ -17,10 +13,6 @@ protected_paths = [
     "src/port/rp2350/rp2350_sram.ld",
     "src/port/esp32c6/esp32c6_sram.ld",
 ]
-commit_types = ["fix", "refactor", "docs", "chore", "build", "ci", "perf", "style"]
-# policy(<target>): <summary> commits may change protected_paths (and nothing else)
-# if the message body contains a "Reason: <why>" line.
-policy_commit_type = "policy"
 checks = [
     "make -s gen-check",
     "make -s lint",
@@ -29,79 +21,8 @@ checks = [
     "make -s cross",
     "uv run ruff check .",
     "uv run ruff format --check .",
-    "uv run glossary --config glossary.toml",
-    "uv run symbol --config symbols.toml",
-    "uv run architecture --config arch.toml",
-    "uv run trace-check traceability.toml",
     "uv run pytest -q",
 ]
-
-[orchestrator]
-max_retries = 3
-agent_command = ["agy", "--print", "{prompt}"]
-
-[[stages]]
-id = "planner"
-commit_prefix = "plan"
-allow_write = ["trace/**/*.toml"]
-checks = [
-    "uv run glossary --config glossary.toml",
-    "uv run trace-check traceability.toml",
-]
-prompt = "Create or update DRAFT traceability nodes in trace/ for {target}."
-
-[[stages]]
-id = "red-test"
-commit_prefix = "test"
-allow_write = ["tests/**/*.c", "tests/**/*.h", "tests/**/*.py"]
-checks = [
-    "uv run ruff check tests/",
-    "uv run glossary --config glossary.toml",
-    "uv run symbol --config symbols.toml",
-    "uv run architecture --config arch.toml",
-    "uv run trace-check traceability.toml",
-]
-# make exits 2 on a failing test or a link error for a not-yet-implemented symbol;
-# a failing pytest inside test-all also makes make exit 2.
-fail_checks = ["make -s test-all"]
-fail_exit_codes = [1, 2]
-prompt = "Write failing C89 test(s) annotated with /* @trace(\"{target}\") */ in tests/ (good, edge and failure cases)."
-
-[[stages]]
-id = "implementer"
-commit_prefix = "feat"
-allow_write = ["include/**/*.h", "src/**/*.c", "src/**/*.h", "board/*.toml", "tools/*.py"]
-checks = [
-    "make -s gen-check",
-    "make -s lint",
-    "make -s test",
-    "make -s coverage",
-    "make -s cross",
-    "uv run ruff check .",
-    "uv run ruff format --check .",
-    "uv run glossary --config glossary.toml",
-    "uv run symbol --config symbols.toml",
-    "uv run architecture --config arch.toml",
-    "uv run trace-check traceability.toml",
-    "uv run pytest -q",
-]
-prompt = "Implement minimal C89 code in include/ and src/ so all tests pass without modifying tests/. Regenerate wiring with make gen."
-
-[[stages]]
-id = "reviewer"
-commit_prefix = "review"
-allow_write = ["trace/**/*.toml"]
-checks = [
-    "make -s gen-check",
-    "make -s lint",
-    "make -s test-all",
-    "make -s coverage",
-    "make -s cross",
-    "uv run ruff check .",
-    "uv run ruff format --check .",
-    "uv run glossary --config glossary.toml",
-    "uv run symbol --config symbols.toml",
-    "uv run architecture --config arch.toml",
-    "uv run trace-check traceability.toml",
-]
-prompt = "Review diff against {target}; set status = 'APPROVED' in trace/."
+source_paths = ["include/**/*.h", "src/**/*.c", "src/**/*.h", "board/*.toml", "tools/*.py"]
+test_command = "make -s -B test-all"
+red_exit_codes = [1, 2]

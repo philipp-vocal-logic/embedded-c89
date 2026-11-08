@@ -1,0 +1,11 @@
+id = "REQ-PORT"
+title = "The cross build links an RP2350 flash image with a PICOBIN IMAGE_DEF block, an RP2350 SRAM image and an ESP32-C6 RISC-V SRAM image validated against hardware capability profiles"
+acceptance = [
+    "Link RP2350 flash firmware with a valid Cortex-M33 vector table and PICOBIN IMAGE_DEF block.",
+    "Link RP2350 and ESP32-C6 SRAM firmware images within target SRAM address bounds.",
+]
+tests = [
+    "tests/test_firmware_image.py::test_esp32c6_sram_image_lies_in_usable_hp_sram",
+    "tests/test_firmware_image.py::test_rp2350_flash_image_has_vector_table_and_image_block",
+    "tests/test_firmware_image.py::test_rp2350_sram_image_lies_entirely_in_sram",
+]

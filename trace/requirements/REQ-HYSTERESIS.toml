@@ -1,5 +1,0 @@
-id = "REQ-HYSTERESIS"
-type = "Requirement"
-status = "APPROVED"
-title = "Two-point hysteresis regulator switches at low and high thresholds and retains state inside the dead-zone"
-links = ["US-1"]

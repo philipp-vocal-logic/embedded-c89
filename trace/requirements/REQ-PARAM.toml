@@ -1,5 +1,0 @@
-id = "REQ-PARAM"
-type = "Requirement"
-status = "APPROVED"
-title = "Static parameter store validates bounds and duplicate IDs and verifies CRC-16-CCITT before access"
-links = ["US-1"]

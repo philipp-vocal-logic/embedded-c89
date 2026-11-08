@@ -1,0 +1,12 @@
+id = "REQ-STACK"
+title = "Bounded static LIFO stack enforces last-in-first-out order and reports overflow, underflow and invalid capacity"
+acceptance = [
+    "Push, pop, and peek 32-bit samples in LIFO order within bounded static storage.",
+    "Report HAL_ERR_FULL, HAL_ERR_EMPTY, HAL_ERR_RANGE, and HAL_ERR_ARG on invalid operations.",
+]
+tests = [
+    "tests/test_lifo_stack.c::test_lifo_stack_edge_cases",
+    "tests/test_lifo_stack.c::test_lifo_stack_failure_cases",
+    "tests/test_lifo_stack.c::test_lifo_stack_good_cases",
+    "tests/test_lifo_stack.c::test_lifo_stack_worst_cases",
+]

@@ -1,5 +1,0 @@
-id = "REQ-DLT"
-type = "Requirement"
-status = "APPROVED"
-title = "Automotive DLT v1 logger, overwrite-oldest SRAM packet ringbuffer and flag-latched RPC mode control support state tracing and deterministic test injection"
-links = ["US-1"]

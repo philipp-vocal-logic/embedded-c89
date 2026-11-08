@@ -13,7 +13,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-PID") */
 static void test_pid_regulator_good_cases(void)
 {
     hal_i32 control = 0;
@@ -30,7 +29,6 @@ static void test_pid_regulator_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, control);
 }
 
-/* @trace("REQ-PID") */
 static void test_pid_regulator_edge_cases(void)
 {
     static const pid_config zero_gains = {0, 0, 0, 100U, -50, 50};
@@ -46,7 +44,6 @@ static void test_pid_regulator_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(10, control);
 }
 
-/* @trace("REQ-PID") */
 static void test_pid_regulator_worst_cases(void)
 {
     static const pid_config high_gain = {HAL_I32_MAX, HAL_I32_MAX, HAL_I32_MAX, 10U, -500, 500};
@@ -63,7 +60,6 @@ static void test_pid_regulator_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(500, control);
 }
 
-/* @trace("REQ-PID") */
 static void test_pid_regulator_failure_cases(void)
 {
     static const pid_config bad_kp = {-1, 0, 0, 100U, -100, 100};

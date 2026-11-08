@@ -1,5 +1,0 @@
-id = "REQ-PORT"
-type = "Requirement"
-status = "APPROVED"
-title = "The cross build links an RP2350 flash image with a PICOBIN IMAGE_DEF block, an RP2350 SRAM image and an ESP32-C6 RISC-V SRAM image validated against hardware capability profiles"
-links = ["US-2"]

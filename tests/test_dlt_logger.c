@@ -87,7 +87,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_logger_good_cases(void)
 {
     static const hal_i32 arguments[2] = {0x11223344, -256};
@@ -124,7 +123,6 @@ static void test_dlt_logger_good_cases(void)
     TEST_ASSERT_EQUAL_UINT32(3U, inet_calls);
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_logger_edge_cases(void)
 {
     static const hal_i32 max_arguments[DLT_MAX_ARGUMENTS] = {
@@ -144,7 +142,6 @@ static void test_dlt_logger_edge_cases(void)
     TEST_ASSERT_EQUAL_UINT32(0U, dlt_logger_failures(&logger));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_logger_worst_cases(void)
 {
     static const dlt_output_config max_outputs[DLT_MAX_OUTPUTS] = {
@@ -164,7 +161,6 @@ static void test_dlt_logger_worst_cases(void)
     TEST_ASSERT_EQUAL_UINT32(2U, dlt_logger_failures(&logger));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_logger_init_failures(void)
 {
     static const dlt_output_config null_write[1] = {{DLT_INTERFACE_UART, DLT_SEVERITY_INFO, HAL_NULL}};
@@ -187,7 +183,6 @@ static void test_dlt_logger_init_failures(void)
         HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, null_write, 1U));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_logger_log_failures(void)
 {
     static const hal_i32 one_arg[1] = {42};

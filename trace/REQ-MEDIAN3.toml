@@ -1,0 +1,12 @@
+id = "REQ-MEDIAN3"
+title = "Median-of-three filter stage rejects single-sample impulses and validates state"
+acceptance = [
+    "Return the median of the three most recent samples to reject single-sample impulses.",
+    "Reject NULL filter or output pointers.",
+]
+tests = [
+    "tests/test_median3_filter.c::test_median3_filter_edge_cases",
+    "tests/test_median3_filter.c::test_median3_filter_failure_cases",
+    "tests/test_median3_filter.c::test_median3_filter_good_cases",
+    "tests/test_median3_filter.c::test_median3_filter_worst_cases",
+]

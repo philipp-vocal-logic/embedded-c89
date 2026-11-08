@@ -1,0 +1,12 @@
+id = "REQ-QUEUE"
+title = "Bounded static ring queue enforces FIFO order with wrap-around and reports full, empty and invalid capacity"
+acceptance = [
+    "Store and retrieve 32-bit samples in FIFO order with circular index wrap-around.",
+    "Report HAL_ERR_FULL, HAL_ERR_EMPTY, HAL_ERR_RANGE, and HAL_ERR_ARG on invalid operations.",
+]
+tests = [
+    "tests/test_ring_queue.c::test_ring_queue_edge_cases",
+    "tests/test_ring_queue.c::test_ring_queue_failure_cases",
+    "tests/test_ring_queue.c::test_ring_queue_good_cases",
+    "tests/test_ring_queue.c::test_ring_queue_worst_cases",
+]

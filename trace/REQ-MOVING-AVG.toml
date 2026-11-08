@@ -1,0 +1,12 @@
+id = "REQ-MOVING-AVG"
+title = "Windowed moving average filter computes exact mean without saturation drift and validates window size"
+acceptance = [
+    "Compute windowed arithmetic mean over up to MOVING_AVERAGE_MAX_WINDOW samples without cumulative drift.",
+    "Reject NULL pointers and window sizes outside 1..MOVING_AVERAGE_MAX_WINDOW.",
+]
+tests = [
+    "tests/test_moving_average.c::test_moving_average_edge_cases",
+    "tests/test_moving_average.c::test_moving_average_failure_cases",
+    "tests/test_moving_average.c::test_moving_average_good_cases",
+    "tests/test_moving_average.c::test_moving_average_worst_cases",
+]

@@ -1,0 +1,12 @@
+id = "REQ-HYSTERESIS"
+title = "Two-point hysteresis regulator switches at low and high thresholds and retains state inside the dead-zone"
+acceptance = [
+    "Switch output at configured low and high thresholds while retaining state within the dead-zone.",
+    "Reject NULL pointers and configurations where low_threshold exceeds high_threshold.",
+]
+tests = [
+    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_edge_cases",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_failure_cases",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_good_cases",
+    "tests/test_hysteresis_regulator.c::test_hysteresis_regulator_worst_cases",
+]

@@ -68,7 +68,6 @@ static void assert_dlt_packet(
     TEST_ASSERT_EQUAL_INT32(first_argument, (hal_i32)decode_u32_le(&packet[26]));
 }
 
-/* @trace("REQ-HEARTBEAT") */
 static void test_heartbeat_toggles_each_run(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_heartbeat_init(&led));
@@ -80,7 +79,6 @@ static void test_heartbeat_toggles_each_run(void)
     TEST_ASSERT_EQUAL_UINT32(0U, app_heartbeat_errors());
 }
 
-/* @trace("REQ-HEARTBEAT") */
 static void test_heartbeat_counts_write_faults(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_heartbeat_init(&led));
@@ -97,7 +95,6 @@ static void test_heartbeat_counts_write_faults(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_PIN, app_heartbeat_init(&led));
 }
 
-/* @trace("REQ-HEARTBEAT") */
 static void test_heartbeat_traces_state_and_faults_to_sram_ringbuffer(void)
 {
     app_heartbeat_trace(&trace_logger);
@@ -118,7 +115,6 @@ static void test_heartbeat_traces_state_and_faults_to_sram_ringbuffer(void)
     assert_dlt_packet(3U, DLT_SEVERITY_ERROR, APP_TRACE_HEARTBEAT_FAULT, 1);
 }
 
-/* @trace("REQ-HEARTBEAT") */
 static void test_heartbeat_manual_mode_waits_for_scheduled_flag(void)
 {
     static const hal_i32 manual_mode[1] = {1};
@@ -148,7 +144,6 @@ static void test_heartbeat_manual_mode_waits_for_scheduled_flag(void)
     TEST_ASSERT_TRUE(fake_port_output(LED_PIN) == HAL_FALSE);
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_button_press_after_stable_samples(void)
 {
     hal_bool pressed = HAL_TRUE;
@@ -166,7 +161,6 @@ static void test_button_press_after_stable_samples(void)
     TEST_ASSERT_EQUAL_UINT32(0U, app_button_errors());
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_button_ignores_short_bounce(void)
 {
     hal_u8 bounce;
@@ -183,7 +177,6 @@ static void test_button_ignores_short_bounce(void)
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_TRUE);
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_button_read_fault_keeps_led(void)
 {
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_init(&button, &user_led));
@@ -201,7 +194,6 @@ static void test_button_read_fault_keeps_led(void)
     TEST_ASSERT_EQUAL_UINT32(2U, app_button_errors());
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_button_rejects_missing_signals(void)
 {
     hal_bool pressed = HAL_FALSE;
@@ -214,7 +206,6 @@ static void test_button_rejects_missing_signals(void)
     TEST_ASSERT_EQUAL_UINT32(1U, app_button_errors());
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_button_traces_debounced_state_and_faults_to_sram_ringbuffer(void)
 {
     app_button_trace(&trace_logger);
@@ -237,7 +228,6 @@ static void test_button_traces_debounced_state_and_faults_to_sram_ringbuffer(voi
     assert_dlt_packet(3U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 2);
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_button_manual_mode_applies_flag_on_scheduled_ticks(void)
 {
     static const hal_i32 manual_mode[1] = {1};

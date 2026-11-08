@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from trace_check import trace
 
 import wiregen
 
@@ -100,7 +99,6 @@ def images() -> dict[str, Image]:
     }
 
 
-@trace("REQ-IMAGE")
 def test_checksum_matches_known_bootrom_vector():
     code = bytes.fromhex(
         "00b50c4b00219960042159610a4919600a490b480160002159600121996001bc"
@@ -112,21 +110,18 @@ def test_checksum_matches_known_bootrom_vector():
     assert check_crc32_mpeg2(b"") == 0xFFFFFFFF
 
 
-@trace("REQ-IMAGE")
 def test_flash_image_starts_with_crc_valid_boot2(images):
     head = images["flash"].segments[0].content[:256]
     assert check_rp2040_boot2(head) is None
     assert any(head[:252]), "boot2 must contain code, not only padding"
 
 
-@trace("REQ-IMAGE")
 def test_flash_boot2_corruption_is_detected(images):
     corrupted = bytearray(images["flash"].segments[0].content[:256])
     corrupted[0] ^= 0x01
     assert check_rp2040_boot2(bytes(corrupted)) is not None
 
 
-@trace("REQ-IMAGE")
 def test_flash_vector_table_follows_boot2(images):
     assert wiregen.main(["--board", "board/rp2040.toml", "--check"]) == 0
     _check_cortex_m_vectors(
@@ -134,7 +129,6 @@ def test_flash_vector_table_follows_boot2(images):
     )
 
 
-@trace("REQ-IMAGE")
 def test_sram_image_lies_entirely_in_sram(images):
     _check_cortex_m_vectors(
         images["sram"], SRAM_START, SRAM_START, RP2040_SRAM_END, RP2040_SRAM_END
@@ -142,12 +136,10 @@ def test_sram_image_lies_entirely_in_sram(images):
     assert min(seg.address for seg in images["sram"].segments) == SRAM_START
 
 
-@trace("REQ-IMAGE")
 def test_sram_image_has_no_boot2(images):
     assert all(seg.address != FLASH_START for seg in images["sram"].segments)
 
 
-@trace("REQ-PORT")
 def test_rp2350_flash_image_has_vector_table_and_image_block(images):
     image = parse_image((REPO / "build" / "rp2350" / "flash" / "firmware.elf").read_bytes())
     _check_cortex_m_vectors(image, FLASH_START, FLASH_START, RP2350_FLASH_END, RP2350_SRAM_END)
@@ -156,13 +148,11 @@ def test_rp2350_flash_image_has_vector_table_and_image_block(images):
     assert start >= 0 and start % 4 == 0 and head.find(RP2350_BLOCK_END, start) > start
 
 
-@trace("REQ-PORT")
 def test_rp2350_sram_image_lies_entirely_in_sram(images):
     image = parse_image((REPO / "build" / "rp2350" / "sram" / "firmware.elf").read_bytes())
     _check_cortex_m_vectors(image, SRAM_START, SRAM_START, RP2350_SRAM_END, RP2350_SRAM_END)
 
 
-@trace("REQ-PORT")
 def test_esp32c6_sram_image_lies_in_usable_hp_sram(images):
     image = parse_image((REPO / "build" / "esp32c6" / "sram" / "firmware.elf").read_bytes())
     assert image.machine == EM_RISCV and image.entry == ESP32C6_SRAM_START

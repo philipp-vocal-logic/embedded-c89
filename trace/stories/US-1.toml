@@ -1,5 +1,0 @@
-id = "US-1"
-type = "Story"
-status = "APPROVED"
-title = "Layered RP2040 firmware with configurable wiring"
-description = "As a firmware developer I want HAL, application, scheduler and generated wiring layers so that board changes only touch board/wiring.toml."

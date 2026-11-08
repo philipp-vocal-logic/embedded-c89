@@ -1,0 +1,27 @@
+id = "REQ-DLT"
+title = "Automotive DLT v1 logger, overwrite-oldest SRAM packet ringbuffer and flag-latched RPC mode control support state tracing and deterministic test injection"
+acceptance = [
+    "Encode and dispatch non-verbose DLT v1 frames across configured outputs with severity filtering.",
+    "Store and read DLT packets in a bounded SRAM ringbuffer that overwrites the oldest slot when full.",
+    "Process RPC mode-switch and deferred flag requests from an SRAM inbox ringbuffer and emit DLT responses.",
+]
+tests = [
+    "tests/test_dlt_codec.py::test_cli_trace_plan_and_check_rpc",
+    "tests/test_dlt_codec.py::test_decode_packet_rejects_malformed_bytes",
+    "tests/test_dlt_codec.py::test_encode_and_decode_packet_roundtrip",
+    "tests/test_dlt_codec.py::test_ringbuffer_push_and_unpack_handle_wrap_and_overwrite",
+    "tests/test_dlt_codec.py::test_uart_frame_stream_resynchronizes_and_honors_limit",
+    "tests/test_dlt_logger.c::test_dlt_logger_edge_cases",
+    "tests/test_dlt_logger.c::test_dlt_logger_good_cases",
+    "tests/test_dlt_logger.c::test_dlt_logger_init_failures",
+    "tests/test_dlt_logger.c::test_dlt_logger_log_failures",
+    "tests/test_dlt_logger.c::test_dlt_logger_worst_cases",
+    "tests/test_dlt_ringbuffer.c::test_dlt_ringbuffer_edge_cases",
+    "tests/test_dlt_ringbuffer.c::test_dlt_ringbuffer_failure_cases",
+    "tests/test_dlt_ringbuffer.c::test_dlt_ringbuffer_good_cases",
+    "tests/test_dlt_ringbuffer.c::test_dlt_ringbuffer_overwrite_oldest",
+    "tests/test_dlt_rpc.c::test_dlt_rpc_flag_and_poll_failures",
+    "tests/test_dlt_rpc.c::test_dlt_rpc_inbox_polling",
+    "tests/test_dlt_rpc.c::test_dlt_rpc_mode_and_deferred_flags",
+    "tests/test_dlt_rpc.c::test_dlt_rpc_request_failures",
+]

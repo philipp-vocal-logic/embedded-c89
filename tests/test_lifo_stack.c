@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-STACK") */
 static void test_lifo_stack_good_cases(void)
 {
     hal_i32 out = 0;
@@ -39,7 +38,6 @@ static void test_lifo_stack_good_cases(void)
     TEST_ASSERT_TRUE(lifo_stack_is_empty(&stack) == HAL_TRUE);
 }
 
-/* @trace("REQ-STACK") */
 static void test_lifo_stack_edge_cases(void)
 {
     hal_i32 out = 0;
@@ -56,7 +54,6 @@ static void test_lifo_stack_edge_cases(void)
     TEST_ASSERT_TRUE(lifo_stack_is_empty(&stack) == HAL_TRUE);
 }
 
-/* @trace("REQ-STACK") */
 static void test_lifo_stack_worst_cases(void)
 {
     hal_u8 slot;
@@ -81,7 +78,6 @@ static void test_lifo_stack_worst_cases(void)
     TEST_ASSERT_TRUE(lifo_stack_is_empty(&stack) == HAL_TRUE);
 }
 
-/* @trace("REQ-STACK") */
 static void test_lifo_stack_failure_cases(void)
 {
     hal_i32 untouched = 33;

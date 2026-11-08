@@ -1,0 +1,12 @@
+id = "REQ-EMA"
+title = "Exponential moving average filter computes Q8 low-pass output without overflow and validates alpha"
+acceptance = [
+    "Compute first-order Q8 exponential moving average output without signed 32-bit overflow.",
+    "Reject NULL pointers and alpha values outside 1..256.",
+]
+tests = [
+    "tests/test_ema_filter.c::test_ema_filter_edge_cases",
+    "tests/test_ema_filter.c::test_ema_filter_failure_cases",
+    "tests/test_ema_filter.c::test_ema_filter_good_cases",
+    "tests/test_ema_filter.c::test_ema_filter_worst_cases",
+]

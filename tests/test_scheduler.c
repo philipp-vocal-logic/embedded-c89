@@ -28,7 +28,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-SCHED") */
 static void test_runs_at_period_and_offset(void)
 {
     static const scheduler_task tasks[2] = {{10U, 0U, &task_a}, {10U, 5U, &task_b}};
@@ -43,7 +42,6 @@ static void test_runs_at_period_and_offset(void)
     TEST_ASSERT_EQUAL_UINT32(0U, scheduler_overruns(0U));
 }
 
-/* @trace("REQ-SCHED") */
 static void test_due_tasks_run_in_table_order(void)
 {
     static const scheduler_task tasks[2] = {{5U, 0U, &task_b}, {5U, 0U, &task_a}};
@@ -52,7 +50,6 @@ static void test_due_tasks_run_in_table_order(void)
     TEST_ASSERT_EQUAL_UINT32(21U, order_log);
 }
 
-/* @trace("REQ-SCHED") */
 static void test_tick_wraparound(void)
 {
     static const scheduler_task tasks[1] = {{10U, 0U, &task_a}};
@@ -66,7 +63,6 @@ static void test_tick_wraparound(void)
     TEST_ASSERT_EQUAL_UINT32(0U, scheduler_overruns(0U));
 }
 
-/* @trace("REQ-SCHED") */
 static void test_offset_period_minus_one(void)
 {
     static const scheduler_task tasks[1] = {{10U, 9U, &task_a}};
@@ -77,7 +73,6 @@ static void test_offset_period_minus_one(void)
     TEST_ASSERT_EQUAL_UINT32(1U, runs_a);
 }
 
-/* @trace("REQ-SCHED") */
 static void test_overrun_counts_and_resyncs(void)
 {
     static const scheduler_task tasks[1] = {{10U, 0U, &task_a}};
@@ -91,7 +86,6 @@ static void test_overrun_counts_and_resyncs(void)
     TEST_ASSERT_EQUAL_UINT32(3U, runs_a);
 }
 
-/* @trace("REQ-SCHED") */
 static void test_init_rejects_invalid_tables(void)
 {
     static const scheduler_task zero_period[1] = {{0U, 0U, &task_a}};
@@ -107,7 +101,6 @@ static void test_init_rejects_invalid_tables(void)
         HAL_ERR_ARG, scheduler_init(ok, (hal_u8)(SCHEDULER_MAX_TASKS + 1U), 0U));
 }
 
-/* @trace("REQ-SCHED") */
 static void test_failed_init_disables_polling(void)
 {
     static const scheduler_task ok[1] = {{10U, 0U, &task_a}};

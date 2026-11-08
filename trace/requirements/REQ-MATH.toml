@@ -1,5 +1,0 @@
-id = "REQ-MATH"
-type = "Requirement"
-status = "APPROVED"
-title = "Fixed-point Q8 and saturating 32-bit integer math operates without signed overflow and validates arguments"
-links = ["US-1"]

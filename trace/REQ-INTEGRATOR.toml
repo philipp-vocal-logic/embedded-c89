@@ -1,0 +1,12 @@
+id = "REQ-INTEGRATOR"
+title = "Clamped discrete integrator accumulates Q8 rate over time step and saturates within anti-windup bounds"
+acceptance = [
+    "Integrate Q8 rate over a millisecond step and clamp state within configured minimum and maximum bounds.",
+    "Reject NULL pointers, uninitialized state, and invalid saturation bounds.",
+]
+tests = [
+    "tests/test_integrator.c::test_integrator_edge_cases",
+    "tests/test_integrator.c::test_integrator_failure_cases",
+    "tests/test_integrator.c::test_integrator_good_cases",
+    "tests/test_integrator.c::test_integrator_worst_cases",
+]

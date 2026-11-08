@@ -1,0 +1,12 @@
+id = "REQ-CRC16"
+title = "CRC-16-CCITT computes deterministic 16-bit checksums over bytes and 32-bit word arrays"
+acceptance = [
+    "Compute CRC-16-CCITT (polynomial 0x1021, initial value 0xFFFF) over individual bytes and 32-bit word arrays.",
+    "Reject NULL word buffers when word count is non-zero.",
+]
+tests = [
+    "tests/test_crc16.c::test_crc16_edge_cases",
+    "tests/test_crc16.c::test_crc16_failure_cases",
+    "tests/test_crc16.c::test_crc16_good_cases",
+    "tests/test_crc16.c::test_crc16_worst_cases",
+]

@@ -1,0 +1,12 @@
+id = "REQ-MATH"
+title = "Fixed-point Q8 and saturating 32-bit integer math operates without signed overflow and validates arguments"
+acceptance = [
+    "Provide saturating 32-bit addition, subtraction, multiplication, absolute value, Q8 multiplication, clamping, deadband, slew-rate limiting, and Q8 linear interpolation without signed overflow.",
+    "Reject NULL output pointers and invalid range or step bounds.",
+]
+tests = [
+    "tests/test_dsp_math.c::test_dsp_math_edge_cases",
+    "tests/test_dsp_math.c::test_dsp_math_failure_cases",
+    "tests/test_dsp_math.c::test_dsp_math_good_cases",
+    "tests/test_dsp_math.c::test_dsp_math_worst_cases",
+]

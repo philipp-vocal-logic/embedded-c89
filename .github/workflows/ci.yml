@@ -23,6 +23,9 @@ jobs:
       - run: uv sync --locked
       - name: Run branch workflow history & merge gate on PRs
         if: github.event_name == 'pull_request'
-        run: uv run harness check --base origin/${{ github.base_ref }}
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: uv run harness check --base "origin/${{ github.base_ref }}" --branch "$HEAD_REF"
       - name: Run full policy & test checks
+        if: github.event_name != 'pull_request'
         run: uv run harness check

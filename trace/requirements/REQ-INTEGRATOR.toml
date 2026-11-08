@@ -1,5 +1,0 @@
-id = "REQ-INTEGRATOR"
-type = "Requirement"
-status = "APPROVED"
-title = "Clamped discrete integrator accumulates Q8 rate over time step and saturates within anti-windup bounds"
-links = ["US-1"]

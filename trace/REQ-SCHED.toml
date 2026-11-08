@@ -1,0 +1,15 @@
+id = "REQ-SCHED"
+title = "Static scheduler runs tasks at period and offset, wrap-around safe, counts overruns and rejects invalid tables"
+acceptance = [
+    "Execute due periodic tasks in table order at configured period and offset across 32-bit tick wrap-around.",
+    "Count task overruns, resynchronize behind-schedule tasks, and reject invalid task tables.",
+]
+tests = [
+    "tests/test_scheduler.c::test_due_tasks_run_in_table_order",
+    "tests/test_scheduler.c::test_failed_init_disables_polling",
+    "tests/test_scheduler.c::test_init_rejects_invalid_tables",
+    "tests/test_scheduler.c::test_offset_period_minus_one",
+    "tests/test_scheduler.c::test_overrun_counts_and_resyncs",
+    "tests/test_scheduler.c::test_runs_at_period_and_offset",
+    "tests/test_scheduler.c::test_tick_wraparound",
+]

@@ -41,7 +41,6 @@ static void assert_rpc_response(
     TEST_ASSERT_EQUAL_INT32(expected_detail, (hal_i32)decode_u32_le(&packet[30]));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_rpc_mode_and_deferred_flags(void)
 {
     static const hal_i32 manual_mode[1] = {1};
@@ -72,7 +71,6 @@ static void test_dlt_rpc_mode_and_deferred_flags(void)
     TEST_ASSERT_TRUE(dlt_rpc_take_flag(&rpc, 1U, &parameter) == HAL_FALSE);
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_rpc_inbox_polling(void)
 {
     static const hal_i32 manual_mode[1] = {1};
@@ -99,7 +97,6 @@ static void test_dlt_rpc_inbox_polling(void)
     TEST_ASSERT_EQUAL_UINT8(2U, dlt_ringbuffer_count(&trace_ring));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_rpc_request_failures(void)
 {
     static const hal_i32 bad_mode[1] = {2};
@@ -134,7 +131,6 @@ static void test_dlt_rpc_request_failures(void)
         HAL_ERR_RANGE, dlt_rpc_request(&rpc, 0U, DLT_RPC_SERVICE_SET_FLAG, valid_flag, 2U));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_rpc_flag_and_poll_failures(void)
 {
     dlt_ringbuffer inbox;

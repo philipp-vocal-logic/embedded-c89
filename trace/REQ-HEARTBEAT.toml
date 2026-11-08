@@ -1,0 +1,12 @@
+id = "REQ-HEARTBEAT"
+title = "Heartbeat task toggles the status LED each run, counts write faults and traces internal state and faults via DLT"
+acceptance = [
+    "Toggle the configured status LED on each scheduled run and count GPIO write faults.",
+    "Trace heartbeat state and faults via DLT and support manual RPC mode control.",
+]
+tests = [
+    "tests/test_app.c::test_heartbeat_counts_write_faults",
+    "tests/test_app.c::test_heartbeat_manual_mode_waits_for_scheduled_flag",
+    "tests/test_app.c::test_heartbeat_toggles_each_run",
+    "tests/test_app.c::test_heartbeat_traces_state_and_faults_to_sram_ringbuffer",
+]

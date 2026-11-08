@@ -9,7 +9,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-MATH") */
 static void test_dsp_math_good_cases(void)
 {
     hal_i32 output = 0;
@@ -44,7 +43,6 @@ static void test_dsp_math_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(250, output);
 }
 
-/* @trace("REQ-MATH") */
 static void test_dsp_math_edge_cases(void)
 {
     hal_i32 output = 0;
@@ -78,7 +76,6 @@ static void test_dsp_math_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(300, output);
 }
 
-/* @trace("REQ-MATH") */
 static void test_dsp_math_worst_cases(void)
 {
     static const hal_i32 rails[6] = {HAL_I32_MIN, HAL_I32_MIN + 1, -256, 256, HAL_I32_MAX - 1,
@@ -122,7 +119,6 @@ static void test_dsp_math_worst_cases(void)
     }
 }
 
-/* @trace("REQ-MATH") */
 static void test_dsp_math_failure_cases(void)
 {
     hal_i32 untouched = 77;

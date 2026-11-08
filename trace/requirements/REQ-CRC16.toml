@@ -1,5 +1,0 @@
-id = "REQ-CRC16"
-type = "Requirement"
-status = "APPROVED"
-title = "CRC-16-CCITT computes deterministic 16-bit checksums over bytes and 32-bit word arrays"
-links = ["US-1"]

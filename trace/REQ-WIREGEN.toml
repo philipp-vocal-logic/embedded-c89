@@ -1,0 +1,17 @@
+id = "REQ-WIREGEN"
+title = "wiregen validates board TOML, generates C tables and detects drift"
+acceptance = [
+    "Validate board TOML signals, reserved pins, and periodic tasks and generate deterministic C wiring tables.",
+    "Detect out-of-date generated headers and sources in --check mode.",
+]
+tests = [
+    "tests/test_wiregen.py::test_check_detects_drift",
+    "tests/test_wiregen.py::test_committed_outputs_match_board",
+    "tests/test_wiregen.py::test_esp32c6_pin_30_and_family_board_generation",
+    "tests/test_wiregen.py::test_generate_then_check_roundtrip",
+    "tests/test_wiregen.py::test_minimal_board_edge_values",
+    "tests/test_wiregen.py::test_rejects_duplicates",
+    "tests/test_wiregen.py::test_rejects_invalid_fields",
+    "tests/test_wiregen.py::test_rejects_too_many_tasks_and_missing_sections",
+    "tests/test_wiregen.py::test_unreadable_config_exits_2",
+]

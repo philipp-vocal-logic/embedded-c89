@@ -1,0 +1,12 @@
+id = "REQ-PARAM"
+title = "Static parameter store validates bounds and duplicate IDs and verifies CRC-16-CCITT before access"
+acceptance = [
+    "Validate parameter bounds, default values, and unique IDs during initialization.",
+    "Verify and maintain CRC-16-CCITT integrity on parameter reads, writes, and resets.",
+]
+tests = [
+    "tests/test_parameter_store.c::test_parameter_store_edge_cases",
+    "tests/test_parameter_store.c::test_parameter_store_failure_cases",
+    "tests/test_parameter_store.c::test_parameter_store_good_cases",
+    "tests/test_parameter_store.c::test_parameter_store_worst_cases",
+]

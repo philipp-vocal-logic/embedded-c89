@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-HYSTERESIS") */
 static void test_hysteresis_regulator_good_cases(void)
 {
     hal_bool active = HAL_TRUE;
@@ -27,7 +26,6 @@ static void test_hysteresis_regulator_good_cases(void)
     TEST_ASSERT_TRUE(active == HAL_FALSE);
 }
 
-/* @trace("REQ-HYSTERESIS") */
 static void test_hysteresis_regulator_edge_cases(void)
 {
     hal_bool active = HAL_FALSE;
@@ -49,7 +47,6 @@ static void test_hysteresis_regulator_edge_cases(void)
     TEST_ASSERT_TRUE(active == HAL_FALSE);
 }
 
-/* @trace("REQ-HYSTERESIS") */
 static void test_hysteresis_regulator_worst_cases(void)
 {
     hal_bool active = HAL_FALSE;
@@ -66,7 +63,6 @@ static void test_hysteresis_regulator_worst_cases(void)
     TEST_ASSERT_TRUE(active == HAL_FALSE);
 }
 
-/* @trace("REQ-HYSTERESIS") */
 static void test_hysteresis_regulator_failure_cases(void)
 {
     hal_bool untouched = HAL_TRUE;

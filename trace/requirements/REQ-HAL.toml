@@ -1,5 +1,0 @@
-id = "REQ-HAL"
-type = "Requirement"
-status = "APPROVED"
-title = "Signals map logical active levels to GPIO pins and reject invalid pins, directions and NULL arguments"
-links = ["US-1"]

@@ -6,7 +6,6 @@ import io
 import tomllib
 
 import pytest
-from trace_check import trace
 
 import dlt_codec
 
@@ -30,7 +29,6 @@ def _apply_writes(base_address: int, words: list[int], writes: tuple[tuple[int, 
         words[(address - base_address) // 4] = word & 0xFFFFFFFF
 
 
-@trace("REQ-DLT")
 def test_encode_and_decode_packet_roundtrip():
     raw = dlt_codec.encode_packet(0x0102, (-7, 42), counter=9, timestamp_ms=123, severity_code=4)
     decoded = dlt_codec.decode_packet(raw)
@@ -50,13 +48,11 @@ def test_encode_and_decode_packet_roundtrip():
         (b"\x35\x00\x00\x1aECU1\x00\x00\x00\x00\x70\x00APP1STAT\x01\x00\x00\x00", "MSIN"),
     ],
 )
-@trace("REQ-DLT")
 def test_decode_packet_rejects_malformed_bytes(raw: bytes, match: str):
     with pytest.raises(ValueError, match=match):
         dlt_codec.decode_packet(raw)
 
 
-@trace("REQ-DLT")
 def test_uart_frame_stream_resynchronizes_and_honors_limit():
     first = dlt_codec.encode_uart_frame(dlt_codec.encode_packet(0x0101, (1,), counter=1))
     second = dlt_codec.encode_uart_frame(dlt_codec.encode_packet(0x0102, (2,), counter=2))
@@ -67,7 +63,6 @@ def test_uart_frame_stream_resynchronizes_and_honors_limit():
     assert len(limited) == 1 and limited[0].message_id == 0x0101
 
 
-@trace("REQ-DLT")
 def test_ringbuffer_push_and_unpack_handle_wrap_and_overwrite():
     base = 0x20001000
     words = _empty_ring_words(capacity=2)
@@ -80,7 +75,6 @@ def test_ringbuffer_push_and_unpack_handle_wrap_and_overwrite():
     assert [packet.message_id for packet in ring.packets] == [0x0201, 0x0202]
 
 
-@trace("REQ-DLT")
 def test_cli_trace_plan_and_check_rpc(monkeypatch, capsys):
     base = 0x20002000
     words = _empty_ring_words(capacity=4)

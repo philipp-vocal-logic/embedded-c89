@@ -6,7 +6,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from trace_check import trace
 
 import wiregen
 
@@ -37,12 +36,10 @@ def _run(root: Path, *extra: str) -> int:
     return wiregen.main(["--root", str(root), *extra])
 
 
-@trace("REQ-WIREGEN")
 def test_committed_outputs_match_board():
     assert _run(REPO, "--check") == 0
 
 
-@trace("REQ-WIREGEN")
 def test_generate_then_check_roundtrip(tmp_path):
     shutil.copytree(REPO / "board", tmp_path / "board")
     assert _run(tmp_path) == 0
@@ -54,7 +51,6 @@ def test_generate_then_check_roundtrip(tmp_path):
     assert _run(tmp_path, "--check") == 0
 
 
-@trace("REQ-WIREGEN")
 def test_minimal_board_edge_values(tmp_path):
     _write_board(tmp_path, MINIMAL)
     assert _run(tmp_path) == 0
@@ -63,7 +59,6 @@ def test_minimal_board_edge_values(tmp_path):
     assert "{1U, 0U, &app_heartbeat_run}" in source
 
 
-@trace("REQ-WIREGEN")
 def test_check_detects_drift(tmp_path, capsys):
     _write_board(tmp_path, MINIMAL)
     assert _run(tmp_path) == 0
@@ -72,7 +67,6 @@ def test_check_detects_drift(tmp_path, capsys):
     assert f"{wiregen.SOURCE_PATH}: out of date" in capsys.readouterr().out
 
 
-@trace("REQ-WIREGEN")
 def test_esp32c6_pin_30_and_family_board_generation(tmp_path):
     board_text = MINIMAL.replace(
         'name = "min"',
@@ -136,7 +130,6 @@ def test_esp32c6_pin_30_and_family_board_generation(tmp_path):
         ('name = "min"', 'name = "min"\nvendor = "x"', "board: unknown key 'vendor'"),
     ],
 )
-@trace("REQ-WIREGEN")
 def test_rejects_invalid_fields(tmp_path, capsys, old, new, message):
     _write_board(tmp_path, MINIMAL.replace(old, new, 1))
     assert _run(tmp_path) == 1
@@ -144,7 +137,6 @@ def test_rejects_invalid_fields(tmp_path, capsys, old, new, message):
     assert not (tmp_path / wiregen.SOURCE_PATH).exists()
 
 
-@trace("REQ-WIREGEN")
 def test_rejects_duplicates(tmp_path, capsys):
     signal = MINIMAL.split("[[signals]]")[1].split("[[tasks]]")[0]
     task = MINIMAL.split("[[tasks]]")[1]
@@ -156,7 +148,6 @@ def test_rejects_duplicates(tmp_path, capsys):
     assert "tasks[1]: duplicate name 'heartbeat'" in out
 
 
-@trace("REQ-WIREGEN")
 def test_rejects_too_many_tasks_and_missing_sections(tmp_path, capsys):
     tasks = "".join(
         f'[[tasks]]\nname = "t{i}"\nperiod_ms = 10\noffset_ms = 0\n'
@@ -169,7 +160,6 @@ def test_rejects_too_many_tasks_and_missing_sections(tmp_path, capsys):
     assert f"tasks: at most {wiregen.MAX_TASKS} entries allowed" in out
 
 
-@trace("REQ-WIREGEN")
 def test_unreadable_config_exits_2(tmp_path, capsys):
     assert _run(tmp_path) == 2
     _write_board(tmp_path, "[board\n")

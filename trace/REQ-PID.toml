@@ -1,0 +1,12 @@
+id = "REQ-PID"
+title = "Discrete Q8 PID regulator enforces output bounds, integral anti-windup and derivative on measurement without overflow"
+acceptance = [
+    "Compute discrete Q8 PID control output with integral clamping and derivative-on-measurement without signed overflow.",
+    "Reject NULL pointers, uninitialized state, and invalid gain, step, or output bounds.",
+]
+tests = [
+    "tests/test_pid_regulator.c::test_pid_regulator_edge_cases",
+    "tests/test_pid_regulator.c::test_pid_regulator_failure_cases",
+    "tests/test_pid_regulator.c::test_pid_regulator_good_cases",
+    "tests/test_pid_regulator.c::test_pid_regulator_worst_cases",
+]

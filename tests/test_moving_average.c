@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-MOVING-AVG") */
 static void test_moving_average_good_cases(void)
 {
     hal_i32 out = 0;
@@ -31,7 +30,6 @@ static void test_moving_average_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(-15, out);
 }
 
-/* @trace("REQ-MOVING-AVG") */
 static void test_moving_average_edge_cases(void)
 {
     hal_i32 out = 0;
@@ -57,7 +55,6 @@ static void test_moving_average_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, out);
 }
 
-/* @trace("REQ-MOVING-AVG") */
 static void test_moving_average_worst_cases(void)
 {
     hal_u8 step;
@@ -84,7 +81,6 @@ static void test_moving_average_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MIN, out);
 }
 
-/* @trace("REQ-MOVING-AVG") */
 static void test_moving_average_failure_cases(void)
 {
     hal_i32 untouched = 88;

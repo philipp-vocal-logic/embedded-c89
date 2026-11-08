@@ -15,7 +15,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-PARAM") */
 static void test_parameter_store_good_cases(void)
 {
     hal_i32 setting = 0;
@@ -35,7 +34,6 @@ static void test_parameter_store_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(0, setting);
 }
 
-/* @trace("REQ-PARAM") */
 static void test_parameter_store_edge_cases(void)
 {
     hal_i32 setting = 0;
@@ -50,7 +48,6 @@ static void test_parameter_store_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(50, setting);
 }
 
-/* @trace("REQ-PARAM") */
 static void test_parameter_store_worst_cases(void)
 {
     static const parameter_specification max_specifications[PARAMETER_MAX_COUNT] = {
@@ -82,7 +79,6 @@ static void test_parameter_store_worst_cases(void)
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, parameter_store_verify(&store));
 }
 
-/* @trace("REQ-PARAM") */
 static void test_parameter_store_failure_cases(void)
 {
     static const parameter_specification duplicate_specifications[2] = {

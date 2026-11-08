@@ -9,7 +9,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-CRC16") */
 static void test_crc16_good_cases(void)
 {
     /* Standard ASCII "123456789" CRC-16-CCITT (0xFFFF seed, 0x1021 poly) = 0x29B1. */
@@ -28,7 +27,6 @@ static void test_crc16_good_cases(void)
     TEST_ASSERT_TRUE(crc16_ccitt_words(words_a, 2U) != crc16_ccitt_words(words_b, 2U));
 }
 
-/* @trace("REQ-CRC16") */
 static void test_crc16_edge_cases(void)
 {
     static const hal_i32 zero_word[1] = {0};
@@ -40,7 +38,6 @@ static void test_crc16_edge_cases(void)
                              crc16_ccitt_byte(0x1234FFFFU, 0xA5U));
 }
 
-/* @trace("REQ-CRC16") */
 static void test_crc16_worst_cases(void)
 {
     static const hal_i32 extreme_words[4] = {HAL_I32_MIN, -1, 0, HAL_I32_MAX};
@@ -51,7 +48,6 @@ static void test_crc16_worst_cases(void)
     TEST_ASSERT_TRUE(first_pass <= 0xFFFFU);
 }
 
-/* @trace("REQ-CRC16") */
 static void test_crc16_failure_cases(void)
 {
     /* NULL word pointer safely returns CRC16_CCITT_INIT without dereferencing. */

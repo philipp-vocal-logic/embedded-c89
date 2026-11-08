@@ -1,5 +1,0 @@
-id = "REQ-DEBOUNCE"
-type = "Requirement"
-status = "APPROVED"
-title = "Button task accepts a level after APP_DEBOUNCE_SAMPLES equal samples, restarts on read faults and traces debounced state and faults via DLT"
-links = ["US-1"]

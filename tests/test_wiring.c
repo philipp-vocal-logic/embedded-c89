@@ -11,7 +11,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-WIRING") */
 static void test_init_configures_every_signal(void)
 {
     hal_u8 index;
@@ -23,14 +22,12 @@ static void test_init_configures_every_signal(void)
     TEST_ASSERT_TRUE(fake_port_pull(WIRING_BUTTON_USER.pin) == HAL_PULL_UP);
 }
 
-/* @trace("REQ-WIRING") */
 static void test_task_table_is_schedulable(void)
 {
     TEST_ASSERT_TRUE(WIRING_TASK_COUNT <= SCHEDULER_MAX_TASKS);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, scheduler_init(WIRING_TASKS, WIRING_TASK_COUNT, 0U));
 }
 
-/* @trace("REQ-WIRING") */
 static void test_init_stops_on_faulty_pin(void)
 {
     fake_port_set_fault(WIRING_SIGNALS[0]->pin, HAL_TRUE);

@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-QUEUE") */
 static void test_ring_queue_good_cases(void)
 {
     hal_i32 out = 0;
@@ -39,7 +38,6 @@ static void test_ring_queue_good_cases(void)
     TEST_ASSERT_TRUE(ring_queue_is_empty(&queue) == HAL_TRUE);
 }
 
-/* @trace("REQ-QUEUE") */
 static void test_ring_queue_edge_cases(void)
 {
     hal_i32 out = 0;
@@ -67,7 +65,6 @@ static void test_ring_queue_edge_cases(void)
     TEST_ASSERT_TRUE(ring_queue_is_empty(&queue) == HAL_TRUE);
 }
 
-/* @trace("REQ-QUEUE") */
 static void test_ring_queue_worst_cases(void)
 {
     hal_u8 cycle;
@@ -92,7 +89,6 @@ static void test_ring_queue_worst_cases(void)
     }
 }
 
-/* @trace("REQ-QUEUE") */
 static void test_ring_queue_failure_cases(void)
 {
     hal_i32 untouched = 55;

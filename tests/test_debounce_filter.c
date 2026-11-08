@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_debounce_filter_good_cases(void)
 {
     hal_bool stable = HAL_TRUE;
@@ -37,7 +36,6 @@ static void test_debounce_filter_good_cases(void)
     TEST_ASSERT_TRUE(stable == HAL_FALSE);
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_debounce_filter_edge_cases(void)
 {
     hal_bool stable = HAL_FALSE;
@@ -51,7 +49,6 @@ static void test_debounce_filter_edge_cases(void)
     TEST_ASSERT_TRUE(stable == HAL_TRUE);
 }
 
-/* @trace("REQ-DEBOUNCE") */
 static void test_debounce_filter_failure_cases(void)
 {
     hal_bool untouched = HAL_TRUE;

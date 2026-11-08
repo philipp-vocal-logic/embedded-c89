@@ -1,0 +1,13 @@
+id = "REQ-HAL"
+title = "Signals map logical active levels to GPIO pins and reject invalid pins, directions and NULL arguments"
+acceptance = [
+    "Map logical active levels to physical high/low GPIO levels according to active_high.",
+    "Reject NULL arguments, out-of-range pins, unconfigured pins, and invalid signal directions.",
+]
+tests = [
+    "tests/test_hal.c::test_all_pins_roundtrip",
+    "tests/test_hal.c::test_faulty_pin_and_tick_port",
+    "tests/test_hal.c::test_get_inverts_active_low_input",
+    "tests/test_hal.c::test_rejects_invalid_use",
+    "tests/test_hal.c::test_set_drives_active_level",
+]

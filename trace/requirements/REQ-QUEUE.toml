@@ -1,5 +1,0 @@
-id = "REQ-QUEUE"
-type = "Requirement"
-status = "APPROVED"
-title = "Bounded static ring queue enforces FIFO order with wrap-around and reports full, empty and invalid capacity"
-links = ["US-1"]

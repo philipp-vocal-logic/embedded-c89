@@ -13,7 +13,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_ringbuffer_good_cases(void)
 {
     static const hal_u8 ecu_id[DLT_ID_LENGTH] = {(hal_u8)'E', (hal_u8)'C', (hal_u8)'U', (hal_u8)'1'};
@@ -45,7 +44,6 @@ static void test_dlt_ringbuffer_good_cases(void)
     TEST_ASSERT_EQUAL_UINT8(0U, dlt_ringbuffer_count(&ring));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_ringbuffer_edge_cases(void)
 {
     hal_u8 max_packet[DLT_RINGBUFFER_SLOT_BYTES];
@@ -73,7 +71,6 @@ static void test_dlt_ringbuffer_edge_cases(void)
     TEST_ASSERT_EQUAL_UINT8(0xAAU, out_packet[0]);
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_ringbuffer_overwrite_oldest(void)
 {
     hal_u8 out_packet[DLT_RINGBUFFER_SLOT_BYTES];
@@ -111,7 +108,6 @@ static void test_dlt_ringbuffer_overwrite_oldest(void)
     TEST_ASSERT_EQUAL_UINT32(4U, dlt_ringbuffer_overwrites(&ring));
 }
 
-/* @trace("REQ-DLT") */
 static void test_dlt_ringbuffer_failure_cases(void)
 {
     hal_u8 sample = 0x55U;

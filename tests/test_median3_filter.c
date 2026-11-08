@@ -12,7 +12,6 @@ void tearDown(void)
 {
 }
 
-/* @trace("REQ-MEDIAN3") */
 static void test_median3_filter_good_cases(void)
 {
     hal_i32 out = 0;
@@ -28,7 +27,6 @@ static void test_median3_filter_good_cases(void)
     TEST_ASSERT_EQUAL_INT32(102, out);
 }
 
-/* @trace("REQ-MEDIAN3") */
 static void test_median3_filter_edge_cases(void)
 {
     hal_i32 out = 0;
@@ -44,7 +42,6 @@ static void test_median3_filter_edge_cases(void)
     TEST_ASSERT_EQUAL_INT32(-50, out);
 }
 
-/* @trace("REQ-MEDIAN3") */
 static void test_median3_filter_worst_cases(void)
 {
     hal_i32 out = 0;
@@ -58,7 +55,6 @@ static void test_median3_filter_worst_cases(void)
     TEST_ASSERT_EQUAL_INT32(HAL_I32_MAX, out);
 }
 
-/* @trace("REQ-MEDIAN3") */
 static void test_median3_filter_failure_cases(void)
 {
     median3_filter unconfigured_filter = {{0, 0}, 0U, HAL_FALSE};

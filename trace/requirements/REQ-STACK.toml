@@ -1,5 +1,0 @@
-id = "REQ-STACK"
-type = "Requirement"
-status = "APPROVED"
-title = "Bounded static LIFO stack enforces last-in-first-out order and reports overflow, underflow and invalid capacity"
-links = ["US-1"]
