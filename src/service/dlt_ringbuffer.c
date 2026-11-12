@@ -1,7 +1,5 @@
 #include "service/dlt_ringbuffer.h"
 
-static dlt_ringbuffer *active_ring = HAL_NULL;
-
 static hal_bool is_ring_ready(const dlt_ringbuffer *ring)
 {
     return ((ring != HAL_NULL) && (ring->capacity > 0U) &&
@@ -58,7 +56,6 @@ static hal_status push_packet(dlt_ringbuffer *ring, const hal_u8 *octets, hal_u8
 hal_status dlt_ringbuffer_init(dlt_ringbuffer *ring, hal_u8 capacity)
 {
     hal_status status = HAL_ERR_ARG;
-    active_ring = HAL_NULL;
     if (ring != HAL_NULL)
     {
         ring->capacity = 0U;
@@ -70,7 +67,6 @@ hal_status dlt_ringbuffer_init(dlt_ringbuffer *ring, hal_u8 capacity)
             ring->head = 0U;
             ring->tail = 0U;
             ring->count = 0U;
-            active_ring = ring;
             status = HAL_OK;
         }
     }
@@ -80,11 +76,6 @@ hal_status dlt_ringbuffer_init(dlt_ringbuffer *ring, hal_u8 capacity)
 hal_status dlt_ringbuffer_push(dlt_ringbuffer *ring, const hal_u8 *octets, hal_u8 length)
 {
     return push_packet(ring, octets, length);
-}
-
-hal_status dlt_ringbuffer_write(const hal_u8 *octets, hal_u8 length)
-{
-    return push_packet(active_ring, octets, length);
 }
 
 hal_status dlt_ringbuffer_pop(dlt_ringbuffer *ring, hal_u8 *packet_out, hal_u8 *length_out)

@@ -3,7 +3,9 @@
 #define DLT_LOGGER_H
 
 #include "hal/hal_types.h"
+#include "service/dlt_ringbuffer.h"
 
+#define DLT_HTYP_STANDARD 0x35U
 #define DLT_ID_LENGTH 4U
 #define DLT_MAX_OUTPUTS 4U
 #define DLT_MAX_ARGUMENTS 4U
@@ -43,6 +45,7 @@ typedef struct
     hal_u8 application_id[DLT_ID_LENGTH];
     hal_u8 context_id[DLT_ID_LENGTH];
     const dlt_output_config *outputs;
+    dlt_ringbuffer *ring;
     hal_u8 output_count;
     hal_u8 message_counter;
     hal_u32 write_failures;
@@ -55,7 +58,8 @@ hal_status dlt_logger_init(
     const hal_u8 *application_id,
     const hal_u8 *context_id,
     const dlt_output_config *outputs,
-    hal_u8 output_count);
+    hal_u8 output_count,
+    dlt_ringbuffer *ring);
 
 hal_status dlt_logger_log(
     dlt_logger *logger,

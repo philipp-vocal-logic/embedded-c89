@@ -23,8 +23,11 @@ fix = "control filters and regulators only depend on hal/hal_types.h, support an
 
 [[rules]]
 files = ["include/service/*.h", "src/service/*.c"]
-forbid = ['#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|control|scheduler|app|wiring|gen|port)/']
-fix = "service modules only depend on hal/hal_types.h, support and other service headers."
+forbid = [
+    '#\s*include\s+"(hal/hal_gpio|hal/hal_tick|hal/hal_signal|control|scheduler|app|wiring|gen|port)/',
+    '^\s*static\b[^;()]*;',
+]
+fix = "service modules only depend on hal/hal_types.h, support and other service headers without static state."
 
 [[rules]]
 files = ["include/scheduler/*.h", "src/scheduler/*.c"]

@@ -21,7 +21,6 @@ typedef struct
 
 hal_status dlt_ringbuffer_init(dlt_ringbuffer *ring, hal_u8 capacity);
 hal_status dlt_ringbuffer_push(dlt_ringbuffer *ring, const hal_u8 *octets, hal_u8 length);
-hal_status dlt_ringbuffer_write(const hal_u8 *octets, hal_u8 length);
 hal_status dlt_ringbuffer_pop(dlt_ringbuffer *ring, hal_u8 *packet_out, hal_u8 *length_out);
 hal_status dlt_ringbuffer_read(
     const dlt_ringbuffer *ring,

@@ -9,9 +9,9 @@ static const hal_signal led = {LED_PIN, HAL_DIR_OUT, HAL_PULL_NONE, HAL_TRUE};
 static const hal_u8 trace_ecu_id[DLT_ID_LENGTH] = {(hal_u8)'E', (hal_u8)'C', (hal_u8)'U', (hal_u8)'1'};
 static const hal_u8 trace_app_id[DLT_ID_LENGTH] = {(hal_u8)'A', (hal_u8)'P', (hal_u8)'P', (hal_u8)'1'};
 static const hal_u8 trace_ctx_id[DLT_ID_LENGTH] = {(hal_u8)'S', (hal_u8)'T', (hal_u8)'A', (hal_u8)'T'};
-static const dlt_output_config trace_outputs[1] = {
-    {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, &dlt_ringbuffer_write}};
 static dlt_ringbuffer trace_ring;
+static const dlt_output_config trace_outputs[1] = {
+    {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, HAL_NULL}};
 static dlt_logger trace_logger;
 static dlt_rpc trace_rpc;
 
@@ -23,7 +23,7 @@ void setUp(void)
     (void)hal_signal_configure(&led);
     (void)dlt_ringbuffer_init(&trace_ring, 16U);
     (void)dlt_logger_init(
-        &trace_logger, trace_ecu_id, trace_app_id, trace_ctx_id, trace_outputs, 1U);
+        &trace_logger, trace_ecu_id, trace_app_id, trace_ctx_id, trace_outputs, 1U, &trace_ring);
     (void)dlt_rpc_init(&trace_rpc, &trace_logger);
 }
 

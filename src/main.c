@@ -4,8 +4,8 @@
 #include "scheduler/scheduler.h"
 #include "wiring/wiring.h"
 
-static dlt_ringbuffer trace_ringbuffer;
-static dlt_ringbuffer rpc_ringbuffer;
+__attribute__((used)) static dlt_ringbuffer trace_ringbuffer;
+__attribute__((used)) static dlt_ringbuffer rpc_ringbuffer;
 static dlt_logger trace_logger;
 static dlt_rpc trace_rpc;
 
@@ -18,12 +18,17 @@ static hal_bool start_tracing(void)
     static const hal_u8 trace_ctx_id[DLT_ID_LENGTH] = {
         (hal_u8)'S', (hal_u8)'T', (hal_u8)'A', (hal_u8)'T'};
     static const dlt_output_config trace_outputs[1] = {
-        {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, &dlt_ringbuffer_write}};
-    return ((dlt_ringbuffer_init(&rpc_ringbuffer, DLT_RINGBUFFER_MAX_SLOTS) == HAL_OK) &&
-            (dlt_ringbuffer_init(&trace_ringbuffer, DLT_RINGBUFFER_MAX_SLOTS) == HAL_OK) &&
+        {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, HAL_NULL}};
+    return ((dlt_ringbuffer_init(&trace_ringbuffer, DLT_RINGBUFFER_MAX_SLOTS) == HAL_OK) &&
+            (dlt_ringbuffer_init(&rpc_ringbuffer, DLT_RINGBUFFER_MAX_SLOTS) == HAL_OK) &&
             (dlt_logger_init(
-                 &trace_logger, trace_ecu_id, trace_app_id, trace_ctx_id, trace_outputs, 1U) ==
-             HAL_OK) &&
+                 &trace_logger,
+                 trace_ecu_id,
+                 trace_app_id,
+                 trace_ctx_id,
+                 trace_outputs,
+                 1U,
+                 &trace_ringbuffer) == HAL_OK) &&
             (dlt_rpc_init(&trace_rpc, &trace_logger) == HAL_OK))
                ? HAL_TRUE
                : HAL_FALSE;

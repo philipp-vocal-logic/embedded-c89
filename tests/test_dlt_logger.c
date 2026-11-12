@@ -80,7 +80,7 @@ void setUp(void)
     inet_length = 0U;
     inet_calls = 0U;
     inet_status = HAL_OK;
-    (void)dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, 3U);
+    (void)dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, 3U, HAL_NULL);
 }
 
 void tearDown(void)
@@ -156,7 +156,8 @@ static void test_dlt_logger_counts_sink_write_failures(void)
         {DLT_INTERFACE_INET, DLT_SEVERITY_VERBOSE, &inet_endpoint_write},
         {DLT_INTERFACE_UART, DLT_SEVERITY_VERBOSE, &uart_stream_write}};
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, max_outputs, DLT_MAX_OUTPUTS));
+        HAL_OK,
+        dlt_logger_init(&logger, ecu_id, app_id, ctx_id, max_outputs, DLT_MAX_OUTPUTS, HAL_NULL));
     sram_status = HAL_ERR_FULL;
     inet_status = HAL_ERR_PIN;
     TEST_ASSERT_EQUAL_STATUS(
@@ -169,24 +170,27 @@ static void test_dlt_logger_counts_sink_write_failures(void)
 
 static void test_dlt_logger_init_failures(void)
 {
-    static const dlt_output_config null_write[1] = {{DLT_INTERFACE_UART, DLT_SEVERITY_INFO, HAL_NULL}};
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(HAL_NULL, ecu_id, app_id, ctx_id, multi_outputs, 3U));
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(&logger, HAL_NULL, app_id, ctx_id, multi_outputs, 3U));
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, HAL_NULL, ctx_id, multi_outputs, 3U));
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, HAL_NULL, multi_outputs, 3U));
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, HAL_NULL, 3U));
-    TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, 0U));
+    static const dlt_output_config null_write[1] = {
+        {DLT_INTERFACE_UART, DLT_SEVERITY_INFO, HAL_NULL}};
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG,
-        dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, (hal_u8)(DLT_MAX_OUTPUTS + 1U)));
+        dlt_logger_init(HAL_NULL, ecu_id, app_id, ctx_id, multi_outputs, 3U, HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, null_write, 1U));
+        HAL_ERR_ARG, dlt_logger_init(&logger, HAL_NULL, app_id, ctx_id, multi_outputs, 3U, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, HAL_NULL, ctx_id, multi_outputs, 3U, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, HAL_NULL, multi_outputs, 3U, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, HAL_NULL, 3U, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, multi_outputs, 0U, HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG,
+        dlt_logger_init(
+            &logger, ecu_id, app_id, ctx_id, multi_outputs, (hal_u8)(DLT_MAX_OUTPUTS + 1U), HAL_NULL));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_ERR_ARG, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, null_write, 1U, HAL_NULL));
 }
 
 static void test_dlt_logger_log_failures(void)

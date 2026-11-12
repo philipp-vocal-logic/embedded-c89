@@ -19,15 +19,20 @@ static void test_dlt_ringbuffer_logs_reads_and_pops_packets(void)
     static const hal_u8 app_id[DLT_ID_LENGTH] = {(hal_u8)'A', (hal_u8)'P', (hal_u8)'P', (hal_u8)'1'};
     static const hal_u8 ctx_id[DLT_ID_LENGTH] = {(hal_u8)'S', (hal_u8)'T', (hal_u8)'A', (hal_u8)'T'};
     static const dlt_output_config outputs[1] = {
-        {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, &dlt_ringbuffer_write}};
+        {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, HAL_NULL}};
     static const hal_i32 arguments[1] = {7};
+    dlt_ringbuffer other_ring;
     dlt_logger logger;
     hal_u8 packet[DLT_RINGBUFFER_SLOT_BYTES];
     hal_u8 length = 0U;
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, outputs, 1U));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_logger_init(&logger, ecu_id, app_id, ctx_id, outputs, 1U, &ring));
+    /* Initializing a second ringbuffer must not hijack logger's bound ringbuffer sink. */
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_init(&other_ring, 4U));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_OK, dlt_logger_log(&logger, DLT_SEVERITY_INFO, 50U, 0x0102U, arguments, 1U));
+    TEST_ASSERT_EQUAL_UINT8(0U, dlt_ringbuffer_count(&other_ring));
     TEST_ASSERT_EQUAL_UINT8(1U, dlt_ringbuffer_count(&ring));
     TEST_ASSERT_EQUAL_UINT32(1U, dlt_ringbuffer_writes(&ring));
     TEST_ASSERT_EQUAL_UINT32(0U, dlt_ringbuffer_overwrites(&ring));
@@ -116,7 +121,6 @@ static void test_dlt_ringbuffer_rejects_invalid_capacity_and_bounds(void)
 
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_init(HAL_NULL, 4U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_init(&ring, 0U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_ringbuffer_write(&sample, 1U));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_ERR_ARG, dlt_ringbuffer_init(&ring, (hal_u8)(DLT_RINGBUFFER_MAX_SLOTS + 1U)));
 

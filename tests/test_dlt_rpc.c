@@ -4,17 +4,16 @@
 static const hal_u8 ecu_id[DLT_ID_LENGTH] = {(hal_u8)'E', (hal_u8)'C', (hal_u8)'U', (hal_u8)'1'};
 static const hal_u8 app_id[DLT_ID_LENGTH] = {(hal_u8)'A', (hal_u8)'P', (hal_u8)'P', (hal_u8)'1'};
 static const hal_u8 ctx_id[DLT_ID_LENGTH] = {(hal_u8)'S', (hal_u8)'T', (hal_u8)'A', (hal_u8)'T'};
-static const dlt_output_config trace_outputs[1] = {
-    {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, &dlt_ringbuffer_write}};
-
 static dlt_ringbuffer trace_ring;
+static const dlt_output_config trace_outputs[1] = {
+    {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, HAL_NULL}};
 static dlt_logger logger;
 static dlt_rpc rpc;
 
 void setUp(void)
 {
     (void)dlt_ringbuffer_init(&trace_ring, 16U);
-    (void)dlt_logger_init(&logger, ecu_id, app_id, ctx_id, trace_outputs, 1U);
+    (void)dlt_logger_init(&logger, ecu_id, app_id, ctx_id, trace_outputs, 1U, &trace_ring);
     (void)dlt_rpc_init(&rpc, &logger);
 }
 
@@ -79,16 +78,15 @@ static void test_dlt_rpc_inbox_polling(void)
     dlt_logger encoder;
     hal_i32 parameter = 0;
 
-    /* Encode two RPC request packets into inbox using a temporary DLT logger binding. */
+    /* Encode two RPC request packets into inbox without disturbing trace_ring. */
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_init(&inbox, 4U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_logger_init(&encoder, ecu_id, app_id, ctx_id, trace_outputs, 1U));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_logger_init(&encoder, ecu_id, app_id, ctx_id, trace_outputs, 1U, &inbox));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_OK, dlt_logger_log(&encoder, DLT_SEVERITY_INFO, 5U, DLT_RPC_SERVICE_SWITCH_MODE, manual_mode, 1U));
     TEST_ASSERT_EQUAL_STATUS(
         HAL_OK, dlt_logger_log(&encoder, DLT_SEVERITY_INFO, 6U, DLT_RPC_SERVICE_SET_FLAG, set_flag_two, 2U));
 
-    /* Re-bind trace_ring as the active output sink and poll the inbox. */
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_init(&trace_ring, 16U));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_rpc_poll(&rpc, &inbox, 100U));
     TEST_ASSERT_EQUAL_UINT8(0U, dlt_ringbuffer_count(&inbox));
     TEST_ASSERT_TRUE(dlt_rpc_mode(&rpc) == DLT_MODE_MANUAL);
@@ -147,15 +145,29 @@ static void test_dlt_rpc_flag_and_poll_failures(void)
     TEST_ASSERT_TRUE(dlt_rpc_take_flag(&rpc, 0U, HAL_NULL) == HAL_FALSE);
     TEST_ASSERT_TRUE(dlt_rpc_take_flag(&rpc, 0U, &parameter) == HAL_FALSE);
 
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_init(&inbox, 4U));
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_init(&trace_ring, 16U));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_init(&inbox, 8U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_rpc_poll(HAL_NULL, &inbox, 0U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_rpc_poll(&unconfigured_rpc, &inbox, 0U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_rpc_poll(&rpc, HAL_NULL, 0U));
 
-    malformed[13] = 0U;
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 4U));
+    for (parameter = 0; parameter < 26; parameter++)
+    {
+        malformed[parameter] = 0U;
+    }
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 20U));
+    malformed[DLT_ARGC_OFFSET] = (hal_u8)(DLT_MAX_ARGUMENTS + 1U);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 26U));
+    malformed[DLT_ARGC_OFFSET] = 1U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 26U));
+    malformed[DLT_ARGC_OFFSET] = 0U;
+    malformed[3] = 26U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 26U));
+    malformed[0] = DLT_HTYP_STANDARD;
+    malformed[2] = 1U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 26U));
+    malformed[2] = 0U;
+    malformed[3] = 0U;
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_push(&inbox, malformed, 26U));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, dlt_rpc_poll(&rpc, &inbox, 0U));
 }
 

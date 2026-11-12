@@ -4,7 +4,6 @@ static hal_bool is_rpc_ready(const dlt_rpc *rpc)
 {
     return ((rpc != HAL_NULL) && (rpc->configured == HAL_TRUE)) ? HAL_TRUE : HAL_FALSE;
 }
-
 static void clear_flags(dlt_rpc *rpc)
 {
     hal_u8 index;
@@ -14,13 +13,11 @@ static void clear_flags(dlt_rpc *rpc)
         rpc->flag_parameter[index] = 0;
     }
 }
-
 static hal_u32 read_u32_le(const hal_u8 *buffer)
 {
     return (hal_u32)buffer[0] | ((hal_u32)buffer[1] << 8U) | ((hal_u32)buffer[2] << 16U) |
            ((hal_u32)buffer[3] << 24U);
 }
-
 static void log_response(dlt_rpc *rpc, hal_u32 timestamp_ms, hal_status status, hal_i32 detail)
 {
     hal_i32 arguments[2];
@@ -29,7 +26,6 @@ static void log_response(dlt_rpc *rpc, hal_u32 timestamp_ms, hal_status status, 
     arguments[1] = detail;
     (void)dlt_logger_log(rpc->logger, severity, timestamp_ms, DLT_RPC_RESPONSE_ID, arguments, 2U);
 }
-
 static hal_status execute_service(
     dlt_rpc *rpc, hal_u32 timestamp_ms, hal_u32 service_id,
     const hal_i32 *arguments, hal_u8 argument_count)
@@ -59,13 +55,21 @@ static hal_status execute_service(
     return status;
 }
 
+static hal_bool has_valid_header(const hal_u8 *packet, hal_u8 length)
+{
+    hal_u8 argc = (length >= DLT_PAYLOAD_OFFSET) ? packet[DLT_ARGC_OFFSET]
+                                                 : (hal_u8)(DLT_MAX_ARGUMENTS + 1U);
+    hal_u8 expected = (hal_u8)(DLT_PAYLOAD_OFFSET + (4U * argc));
+    return ((argc <= DLT_MAX_ARGUMENTS) && (length == expected) &&
+            (packet[0] == DLT_HTYP_STANDARD) && (packet[2] == 0U) && (packet[3] == expected))
+               ? HAL_TRUE : HAL_FALSE;
+}
 static hal_status handle_packet(dlt_rpc *rpc, const hal_u8 *packet, hal_u8 length, hal_u32 timestamp_ms)
 {
     hal_status status = HAL_ERR_ARG;
-    hal_u8 argc = (length > DLT_ARGC_OFFSET) ? packet[DLT_ARGC_OFFSET] : (hal_u8)(DLT_MAX_ARGUMENTS + 1U);
-    hal_u8 expected_length = (hal_u8)(DLT_PAYLOAD_OFFSET + (4U * argc));
-    if ((argc <= DLT_MAX_ARGUMENTS) && (length == expected_length))
+    if (has_valid_header(packet, length) == HAL_TRUE)
     {
+        hal_u8 argc = packet[DLT_ARGC_OFFSET];
         hal_u8 index;
         hal_i32 arguments[DLT_MAX_ARGUMENTS];
         hal_u32 service_id = read_u32_le(&packet[DLT_PACKET_HEADER_BYTES]);
@@ -81,7 +85,6 @@ static hal_status handle_packet(dlt_rpc *rpc, const hal_u8 *packet, hal_u8 lengt
     }
     return status;
 }
-
 hal_status dlt_rpc_init(dlt_rpc *rpc, dlt_logger *logger)
 {
     hal_status status = HAL_ERR_ARG;
@@ -90,16 +93,13 @@ hal_status dlt_rpc_init(dlt_rpc *rpc, dlt_logger *logger)
         clear_flags(rpc);
         rpc->logger = logger;
         rpc->mode = DLT_MODE_NORMAL;
-        rpc->configured =
-            ((logger != HAL_NULL) && (logger->configured == HAL_TRUE)) ? HAL_TRUE : HAL_FALSE;
+        rpc->configured = ((logger != HAL_NULL) && (logger->configured == HAL_TRUE)) ? HAL_TRUE : HAL_FALSE;
         status = (rpc->configured == HAL_TRUE) ? HAL_OK : HAL_ERR_ARG;
     }
     return status;
 }
-
 hal_status dlt_rpc_request(
-    dlt_rpc *rpc, hal_u32 timestamp_ms, hal_u32 service_id,
-    const hal_i32 *arguments, hal_u8 argument_count)
+    dlt_rpc *rpc, hal_u32 timestamp_ms, hal_u32 service_id, const hal_i32 *arguments, hal_u8 argument_count)
 {
     hal_status status = HAL_ERR_ARG;
     if ((is_rpc_ready(rpc) == HAL_TRUE) && (argument_count <= DLT_MAX_ARGUMENTS) &&

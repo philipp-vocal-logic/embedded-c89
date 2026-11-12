@@ -1,8 +1,5 @@
 #include "service/dlt_logger.h"
 
-/* HTYP: UEH (0x01) | WEID (0x04) | WTMS (0x10) | version 1 (0x20), little-endian payload. */
-#define DLT_HTYP_STANDARD 0x35U
-
 static void copy_identifier(hal_u8 *destination, const hal_u8 *source)
 {
     hal_u8 index;
@@ -11,7 +8,6 @@ static void copy_identifier(hal_u8 *destination, const hal_u8 *source)
         destination[index] = source[index];
     }
 }
-
 static void write_u32_le(hal_u8 *buffer, hal_u32 word)
 {
     buffer[0] = (hal_u8)(word & 0xFFU);
@@ -56,13 +52,14 @@ static hal_u8 encode_frame(
 }
 
 static hal_status write_to_output(
-    const dlt_output_config *output, const hal_u8 *frame, hal_u8 packet_length)
+    dlt_logger *logger, const dlt_output_config *output, const hal_u8 *frame, hal_u8 packet_length)
 {
     const hal_u8 *slice =
         (output->interface_type == DLT_INTERFACE_UART) ? frame : &frame[DLT_SERIAL_HEADER_BYTES];
     hal_u8 slice_length = (output->interface_type == DLT_INTERFACE_UART)
                               ? (hal_u8)(packet_length + DLT_SERIAL_HEADER_BYTES) : packet_length;
-    return output->write(slice, slice_length);
+    return (output->write != HAL_NULL) ? output->write(slice, slice_length)
+                                       : dlt_ringbuffer_push(logger->ring, slice, slice_length);
 }
 
 static hal_status dispatch_frame(
@@ -75,7 +72,7 @@ static hal_status dispatch_frame(
         const dlt_output_config *output = &logger->outputs[index];
         if ((hal_u32)severity <= (hal_u32)output->max_severity)
         {
-            hal_status write_status = write_to_output(output, frame, packet_length);
+            hal_status write_status = write_to_output(logger, output, frame, packet_length);
             if (write_status != HAL_OK)
             {
                 logger->write_failures++;
@@ -86,12 +83,25 @@ static hal_status dispatch_frame(
     return status;
 }
 
-hal_status dlt_logger_init(
-    dlt_logger *logger, const hal_u8 *ecu_id, const hal_u8 *application_id,
-    const hal_u8 *context_id, const dlt_output_config *outputs, hal_u8 output_count)
+static hal_bool has_valid_outputs(
+    const dlt_output_config *outputs, hal_u8 output_count, const dlt_ringbuffer *ring)
 {
     hal_u8 index;
-    hal_status status = HAL_OK;
+    hal_bool valid =
+        ((outputs != HAL_NULL) && (output_count > 0U) && (output_count <= DLT_MAX_OUTPUTS))
+            ? HAL_TRUE : HAL_FALSE;
+    for (index = 0U; (valid == HAL_TRUE) && (index < output_count); index++)
+    {
+        valid = ((outputs[index].write != HAL_NULL) || (ring != HAL_NULL)) ? HAL_TRUE : HAL_FALSE;
+    }
+    return valid;
+}
+hal_status dlt_logger_init(
+    dlt_logger *logger, const hal_u8 *ecu_id, const hal_u8 *application_id,
+    const hal_u8 *context_id, const dlt_output_config *outputs, hal_u8 output_count,
+    dlt_ringbuffer *ring)
+{
+    hal_status status = HAL_ERR_ARG;
     hal_bool has_ids =
         ((ecu_id != HAL_NULL) && (application_id != HAL_NULL) && (context_id != HAL_NULL))
             ? HAL_TRUE : HAL_FALSE;
@@ -100,24 +110,18 @@ hal_status dlt_logger_init(
         logger->configured = HAL_FALSE;
         logger->write_failures = 0U;
     }
-    if ((logger == HAL_NULL) || (has_ids == HAL_FALSE) || (outputs == HAL_NULL) ||
-        (output_count == 0U) || (output_count > DLT_MAX_OUTPUTS))
-    {
-        status = HAL_ERR_ARG;
-    }
-    for (index = 0U; (status == HAL_OK) && (index < output_count); index++)
-    {
-        status = (outputs[index].write != HAL_NULL) ? HAL_OK : HAL_ERR_ARG;
-    }
-    if (status == HAL_OK)
+    if ((logger != HAL_NULL) && (has_ids == HAL_TRUE) &&
+        (has_valid_outputs(outputs, output_count, ring) == HAL_TRUE))
     {
         copy_identifier(logger->ecu_id, ecu_id);
         copy_identifier(logger->application_id, application_id);
         copy_identifier(logger->context_id, context_id);
         logger->outputs = outputs;
+        logger->ring = ring;
         logger->output_count = output_count;
         logger->message_counter = 0U;
         logger->configured = HAL_TRUE;
+        status = HAL_OK;
     }
     return status;
 }
