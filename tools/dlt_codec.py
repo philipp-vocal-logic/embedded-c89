@@ -188,7 +188,7 @@ def _new_packets(ring: RingbufferState, after: int | None) -> tuple[DltPacket, .
     return ring.packets[-min(delta, len(ring.packets)) :] if delta > 0 else ()
 
 
-def _check_rpc_ring(ring: RingbufferState, service_id: int, after: int | None = None) -> int:
+def check_rpc_ring(ring: RingbufferState, service_id: int, after: int | None = None) -> int:
     responses = [p for p in _new_packets(ring, after) if p.message_id == RPC_RESPONSE_ID]
     if not responses or len(responses[-1].arguments) < 2:
         raise ValueError("target did not emit a valid 0x03ff RPC response packet")
@@ -233,7 +233,7 @@ def _run_command(args: argparse.Namespace) -> int:
         )
     else:
         ring = unpack_ringbuffer(read_mdw_words(sys.stdin.read(), args.base, RING_TOTAL_WORDS))
-        return _check_rpc_ring(ring, parse_service_id(args.service), args.after_writes)
+        return check_rpc_ring(ring, parse_service_id(args.service), args.after_writes)
     return 0
 
 

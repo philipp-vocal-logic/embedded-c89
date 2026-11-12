@@ -1,0 +1,14 @@
+id = "REQ-LAB"
+title = "Lab CLI resolves cached target probes and drives OpenOCD loading, tick smoke verification and SRAM DLT trace/RPC sessions"
+acceptance = [
+    "Resolve target host and debug probe serial from board manifests, cache entries and CLI overrides.",
+    "Build family-specific OpenOCD load, smoke, trace and RPC sessions consuming dlt_codec ringbuffer layouts.",
+]
+tests = [
+    "tests/test_hw_lab.py::test_cli_load_and_smoke_rate_bounds",
+    "tests/test_hw_lab.py::test_cli_reports_symbol_and_ssh_failures",
+    "tests/test_hw_lab.py::test_cli_trace_and_rpc_roundtrip_over_mocked_ssh",
+    "tests/test_hw_lab.py::test_openocd_and_load_commands_cover_all_families",
+    "tests/test_hw_lab.py::test_resolve_host_and_serial_picks_latest_matching_board",
+    "tests/test_hw_lab.py::test_resolve_host_and_serial_rejects_missing_board",
+]
