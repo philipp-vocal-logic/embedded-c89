@@ -1,6 +1,17 @@
 #include "control/pid_regulator.h"
 #include "support/dsp_math.h"
 
+static hal_i32 divide_by_dt(hal_i32 numerator, hal_u32 dt_ms)
+{
+    hal_u32 raw = (hal_u32)numerator;
+    hal_u32 magnitude = (numerator < 0) ? (0U - raw) : raw;
+    hal_u32 quotient = magnitude / dt_ms;
+    hal_u32 clamped = (quotient > 0x7FFFFFFFU) ? 0x7FFFFFFFU : quotient;
+    hal_i32 positive_quotient = (hal_i32)clamped;
+    hal_i32 negative_quotient = (quotient >= 0x80000000U) ? HAL_I32_MIN : -positive_quotient;
+    return (numerator < 0) ? negative_quotient : positive_quotient;
+}
+
 hal_status pid_init(pid_controller *pid, const pid_config *config)
 {
     hal_status status = HAL_ERR_ARG;
@@ -63,7 +74,7 @@ hal_status pid_step(
                 dsp_saturating_subtract(pid->previous_measurement, measurement);
             hal_i32 scaled_kd = dsp_saturating_multiply_q8(negative_delta, pid->config.kd_q8);
             hal_i32 kd_ms = dsp_saturating_multiply(scaled_kd, (hal_i32)HAL_MS_PER_SECOND);
-            d_term = kd_ms / (hal_i32)pid->config.dt_ms;
+            d_term = divide_by_dt(kd_ms, pid->config.dt_ms);
         }
         pid->previous_measurement = measurement;
         pid->has_previous = HAL_TRUE;

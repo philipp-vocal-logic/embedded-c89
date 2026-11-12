@@ -46,18 +46,33 @@ static void test_pid_zero_gains_and_collapsed_output_bounds(void)
 
 static void test_pid_saturates_extreme_gains_and_rail_measurements(void)
 {
-    static const pid_config high_gain = {HAL_I32_MAX, HAL_I32_MAX, HAL_I32_MAX, 10U, -500, 500};
+    static const pid_config min_step = {HAL_I32_MAX, HAL_I32_MAX, HAL_I32_MAX, 1U, -500, 500};
+    static const pid_config half_range_step = {0, 0, HAL_I32_MAX, 0x80000000U, -500, 500};
+    static const pid_config max_step = {0, 0, HAL_I32_MAX, 0xFFFFFFFFU, -500, 500};
     hal_i32 control = 0;
 
     /* Extreme gains and rail-to-rail measurements must saturate without signed overflow UB. */
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_init(&pid, &high_gain));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_init(&pid, &min_step));
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, HAL_I32_MAX, HAL_I32_MIN, &control));
     TEST_ASSERT_EQUAL_INT32(500, control);
-    /* Second step exercises derivative on measurement across full 32-bit range. */
+    /* Second step exercises derivative on measurement across full 32-bit range at dt_ms = 1. */
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, HAL_I32_MIN, HAL_I32_MAX, &control));
     TEST_ASSERT_EQUAL_INT32(-500, control);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, HAL_I32_MAX, HAL_I32_MIN, &control));
     TEST_ASSERT_EQUAL_INT32(500, control);
+
+    /* Large unsigned dt_ms >= 2^31 must preserve derivative sign and avoid HAL_I32_MIN / -1 UB. */
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_init(&pid, &half_range_step));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, 0, HAL_I32_MIN, &control));
+    TEST_ASSERT_EQUAL_INT32(0, control);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, 0, HAL_I32_MAX, &control));
+    TEST_ASSERT_EQUAL_INT32(-1, control);
+
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_init(&pid, &max_step));
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, 0, HAL_I32_MIN, &control));
+    TEST_ASSERT_EQUAL_INT32(0, control);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, pid_step(&pid, 0, HAL_I32_MAX, &control));
+    TEST_ASSERT_EQUAL_INT32(0, control);
 }
 
 static void test_pid_rejects_invalid_config_and_null(void)
