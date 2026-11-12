@@ -7,10 +7,9 @@ import re
 import sys
 from dataclasses import dataclass
 
-SERIAL_MAGIC, HTYP_STANDARD = b"DLS\x01", 0x35
-HEADER_BYTES, MIN_PACKET_BYTES, MAX_ARGUMENTS = 22, 26, 4
-TICKS_PER_MS, RPC_RESPONSE_ID, RING_MAX_SLOTS, RING_SLOT_BYTES = 10, 0x03FF, 32, 44
-RING_HEADER_WORDS, RING_TOTAL_WORDS = 11, 363
+SERIAL_MAGIC, HTYP_STANDARD, HEADER_BYTES, MIN_PACKET_BYTES = b"DLS\x01", 0x35, 22, 26
+MAX_ARGUMENTS, RPC_RESPONSE_ID, RING_MAX_SLOTS, RING_SLOT_BYTES = 4, 0x03FF, 32, 44
+RING_HEADER_WORDS, RING_TOTAL_WORDS, TICKS_PER_MS = 11, 363, 10
 DEFAULT_ECU, DEFAULT_APP, DEFAULT_CTX = b"ECU1", b"APP1", b"STAT"
 SERVICE_ALIASES = {"switch-mode": 0x0301, "set-flag": 0x0302}
 SEVERITY_NAMES = ("", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "VERBOSE")
@@ -65,7 +64,6 @@ def encode_packet(
 
 
 def encode_uart_frame(packet: bytes) -> bytes:
-    """Prefix a DLT v1 packet with the 4-byte DLS\\x01 serial header."""
     return SERIAL_MAGIC + packet
 
 
@@ -90,9 +88,7 @@ def decode_packet(raw: bytes) -> DltPacket:
 
 
 def parse_uart_stream(stream: bytes, limit: int | None = None) -> tuple[DltPacket, ...]:
-    """Synchronize on DLS\\x01 magic headers in a UART byte stream and decode frames."""
-    packets: list[DltPacket] = []
-    cursor = 0
+    packets, cursor = [], 0
     while (found := stream.find(SERIAL_MAGIC, cursor)) != -1:
         start = found + len(SERIAL_MAGIC)
         length = int.from_bytes(stream[start + 2 : start + 4], "big")
@@ -146,17 +142,11 @@ def plan_ringbuffer_push(
     new_over = (overwrites + 1) & 0xFFFFFFFF if full else overwrites
     raw[12 + tail], len_index = len(packet), 3 + (tail // 4)
     cursor = capacity | (new_head << 8) | (((tail + 1) % capacity) << 16) | (new_count << 24)
-    return (
-        *slot_writes,
-        (base + 4 * len_index, _read_u32_le(raw, 4 * len_index)),
-        (base + 4, new_over),
-        (base + 8, cursor),
-        (base, (writes + 1) & 0xFFFFFFFF),
-    )
+    meta = [(base + 4, new_over), (base + 8, cursor), (base, (writes + 1) & 0xFFFFFFFF)]
+    return (*slot_writes, (base + 4 * len_index, _read_u32_le(raw, 4 * len_index)), *meta)
 
 
 def parse_service_id(raw_service: str) -> int:
-    """Resolve a named service alias (switch-mode, set-flag) or integer literal."""
     cleaned = raw_service.strip().lower()
     service_id = SERVICE_ALIASES[cleaned] if cleaned in SERVICE_ALIASES else int(cleaned, 0)
     if not 0 <= service_id <= 0xFFFFFFFF:
@@ -165,7 +155,6 @@ def parse_service_id(raw_service: str) -> int:
 
 
 def read_mdw_words(openocd_output: str, base_address: int, word_count: int) -> list[int]:
-    """Extract word_count 32-bit words starting at base_address from OpenOCD mdw output."""
     words_by_addr: dict[int, int] = {}
     for addr_text, words_text in MDW_LINE.findall(openocd_output):
         line_address = int(addr_text, 16)
@@ -178,26 +167,29 @@ def read_mdw_words(openocd_output: str, base_address: int, word_count: int) -> l
 
 
 def render_trace_toml(ring: RingbufferState | None, packets: tuple[DltPacket, ...]) -> str:
-    """Render a RingbufferState and packet list as deterministic TOML."""
-    rows: list[str] = []
-    if ring:
-        rows.append(
-            f"[ringbuffer]\nwrite_count = {ring.write_count}\n"
-            f"overwrite_count = {ring.overwrite_count}\n"
-            f"capacity = {ring.capacity}\ncount = {ring.count}\n"
-        )
-    for p in packets:
-        rows.append(
-            f"\n[[packets]]\ncounter = {p.counter}\ntimestamp_ms = {p.timestamp_ms}\n"
-            f'severity = "{p.severity}"\necu_id = "{p.ecu_id}"\napp_id = "{p.app_id}"\n'
-            f'context_id = "{p.context_id}"\nmessage_id = "0x{p.message_id:08x}"\n'
-            f"arguments = [{', '.join(str(a) for a in p.arguments)}]\n"
-        )
-    return "".join(rows).lstrip("\n")
+    head = (
+        f"[ringbuffer]\nwrite_count = {ring.write_count}\noverwrite_count = {ring.overwrite_count}"
+        f"\ncapacity = {ring.capacity}\ncount = {ring.count}\n"
+        if ring
+        else ""
+    )
+    body = "".join(
+        f"\n[[packets]]\ncounter = {p.counter}\ntimestamp_ms = {p.timestamp_ms}\n"
+        f'severity = "{p.severity}"\necu_id = "{p.ecu_id}"\napp_id = "{p.app_id}"\n'
+        f'context_id = "{p.context_id}"\nmessage_id = "0x{p.message_id:08x}"\n'
+        f"arguments = [{', '.join(str(a) for a in p.arguments)}]\n"
+        for p in packets
+    )
+    return (head + body).lstrip("\n")
 
 
-def _check_rpc_ring(ring: RingbufferState, service_id: int) -> int:
-    responses = [p for p in ring.packets if p.message_id == RPC_RESPONSE_ID]
+def _new_packets(ring: RingbufferState, after: int | None) -> tuple[DltPacket, ...]:
+    delta = len(ring.packets) if after is None else (ring.write_count - after) & 0xFFFFFFFF
+    return ring.packets[-min(delta, len(ring.packets)) :] if delta > 0 else ()
+
+
+def _check_rpc_ring(ring: RingbufferState, service_id: int, after: int | None = None) -> int:
+    responses = [p for p in _new_packets(ring, after) if p.message_id == RPC_RESPONSE_ID]
     if not responses or len(responses[-1].arguments) < 2:
         raise ValueError("target did not emit a valid 0x03ff RPC response packet")
     status_code, detail = responses[-1].arguments[:2]
@@ -218,31 +210,39 @@ def _build_parser() -> argparse.ArgumentParser:
             entry.add_argument("--service", required=True)
         if name == "plan-rpc":
             entry.add_argument("--args", nargs="*", type=int, default=())
+        if name == "check-rpc":
+            entry.add_argument("--after-writes", type=lambda s: int(s, 0), default=None)
     commands.add_parser("trace-uart").add_argument("--limit", type=int, default=None)
     return parser
 
 
+def _run_command(args: argparse.Namespace) -> int:
+    if args.command == "trace-sram":
+        ring = unpack_ringbuffer(read_mdw_words(sys.stdin.read(), args.base, RING_TOTAL_WORDS))
+        sys.stdout.write(render_trace_toml(ring, ring.packets))
+    elif args.command == "trace-uart":
+        pkts = parse_uart_stream(sys.stdin.buffer.read(), args.limit)
+        sys.stdout.write(render_trace_toml(None, pkts))
+    elif args.command == "plan-rpc":
+        hdr = read_mdw_words(sys.stdin.read(), args.base, RING_HEADER_WORDS)
+        pkt = encode_packet(parse_service_id(args.service), args.args)
+        print(
+            "; ".join(
+                f"mww 0x{a:08x} 0x{w:08x}" for a, w in plan_ringbuffer_push(hdr, pkt, args.base)
+            )
+        )
+    else:
+        ring = unpack_ringbuffer(read_mdw_words(sys.stdin.read(), args.base, RING_TOTAL_WORDS))
+        return _check_rpc_ring(ring, parse_service_id(args.service), args.after_writes)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    args = _build_parser().parse_args(argv)
     try:
-        if args.command == "trace-sram":
-            ring = unpack_ringbuffer(read_mdw_words(sys.stdin.read(), args.base, RING_TOTAL_WORDS))
-            sys.stdout.write(render_trace_toml(ring, ring.packets))
-        elif args.command == "trace-uart":
-            pkts = parse_uart_stream(sys.stdin.buffer.read(), args.limit)
-            sys.stdout.write(render_trace_toml(None, pkts))
-        elif args.command == "plan-rpc":
-            hdr = read_mdw_words(sys.stdin.read(), args.base, RING_HEADER_WORDS)
-            pkt = encode_packet(parse_service_id(args.service), args.args)
-            writes = plan_ringbuffer_push(hdr, pkt, args.base)
-            print("; ".join(f"mww 0x{addr:08x} 0x{word:08x}" for addr, word in writes))
-        else:
-            ring = unpack_ringbuffer(read_mdw_words(sys.stdin.read(), args.base, RING_TOTAL_WORDS))
-            return _check_rpc_ring(ring, parse_service_id(args.service))
+        return _run_command(_build_parser().parse_args(argv))
     except ValueError as error:
         print(f"[ERR_DLT] {error}", file=sys.stderr)
         return 2
-    return 0
 
 
 if __name__ == "__main__":

@@ -35,8 +35,8 @@ CORE_SRC := $(LOGIC_SRC) src/gen/wiring_gen.c
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
 COV_SRC := $(LOGIC_SRC) src/port/host/fake_port.c
 RP2040_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2040_DIR)/rp2040_port.c $(RP2040_DIR)/startup.c
-RP2040_SRC := $(RP2040_BASE_SRC) src/gen/wiring_gen.c
 RP2040_GEN := $(BUILD)/rp2040/src/gen/wiring_gen.c
+RP2040_SRC := $(RP2040_BASE_SRC) $(RP2040_GEN)
 BOOT2_SRC := $(wildcard $(RP2040_DIR)/rp2040_boot2.c)
 RP2350_PORT_SRC := $(sort $(wildcard $(RP2350_DIR)/*.c))
 RP2350_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2350_DIR)/rp2350_port.c $(RP2350_DIR)/startup.c
@@ -103,7 +103,7 @@ coverage: $(COV_TESTS)
 
 CPPCHECK_BASE := cppcheck --quiet --error-exitcode=1 --std=c89 \
                  --enable=warning,style,performance,portability \
-                 --suppressions-list=.cppcheck-suppressions -Iinclude
+                 --suppressions-list=.cppcheck-suppressions
 CPPCHECK := $(CPPCHECK_BASE) --addon=misra
 
 # Host and target ports define the same HAL symbols, so they are analysed separately.
@@ -111,37 +111,49 @@ CPPCHECK := $(CPPCHECK_BASE) --addon=misra
 test-all: test
 	uv run pytest -q
 
-lint: $(RP2350_GEN) $(ESP32C6_GEN)
-	$(CPPCHECK) $(HOST_SRC)
-	$(CPPCHECK) -I$(RP2040_DIR) $(RP2040_SRC) $(BOOT2_SRC)
-	$(if $(RP2350_PORT_SRC),$(CPPCHECK) -I$(BUILD)/rp2350/include -I$(RP2350_DIR) $(RP2350_SRC))
-	$(if $(ESP32C6_PORT_SRC),$(CPPCHECK) -I$(BUILD)/esp32c6/include -I$(ESP32C6_DIR) $(ESP32C6_SRC))
-	$(CPPCHECK_BASE) -Itests $(TEST_SRC)
+lint: $(RP2040_GEN) $(RP2350_GEN) $(ESP32C6_GEN)
+	$(CPPCHECK) -Iinclude $(HOST_SRC)
+	$(CPPCHECK) -I$(BUILD)/rp2040/include -Iinclude -I$(RP2040_DIR) $(RP2040_SRC) $(BOOT2_SRC)
+	$(if $(RP2350_PORT_SRC),$(CPPCHECK) -I$(BUILD)/rp2350/include -Iinclude -I$(RP2350_DIR) $(RP2350_SRC))
+	$(if $(ESP32C6_PORT_SRC),$(CPPCHECK) -I$(BUILD)/esp32c6/include -Iinclude -I$(ESP32C6_DIR) $(ESP32C6_SRC))
+	$(CPPCHECK_BASE) -Iinclude -Itests $(TEST_SRC)
 	clang-tidy --quiet $(HOST_SRC) -- -std=c89 -Iinclude
-	clang-tidy --quiet $(RP2040_SRC) $(BOOT2_SRC) -- -std=c89 -target armv6m-none-eabi -Iinclude -I$(RP2040_DIR)
-	$(if $(RP2350_PORT_SRC),clang-tidy --quiet $(RP2350_SRC) -- -std=c89 -target armv8m.main-none-eabi -Iinclude -I$(BUILD)/rp2350/include -I$(RP2350_DIR))
-	$(if $(ESP32C6_PORT_SRC),clang-tidy --quiet $(ESP32C6_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac -mabi=ilp32 -Iinclude -I$(BUILD)/esp32c6/include -I$(ESP32C6_DIR))
+	clang-tidy --quiet $(RP2040_SRC) $(BOOT2_SRC) -- -std=c89 -target armv6m-none-eabi -I$(BUILD)/rp2040/include -Iinclude -I$(RP2040_DIR)
+	$(if $(RP2350_PORT_SRC),clang-tidy --quiet $(RP2350_SRC) -- -std=c89 -target armv8m.main-none-eabi -I$(BUILD)/rp2350/include -Iinclude -I$(RP2350_DIR))
+	$(if $(ESP32C6_PORT_SRC),clang-tidy --quiet $(ESP32C6_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac_zicsr -mabi=ilp32 -I$(BUILD)/esp32c6/include -Iinclude -I$(ESP32C6_DIR))
 	clang-tidy --quiet $(TEST_SRC) -- -std=c89 -Iinclude -Itests
 
 cross: $(IMAGES)
 
 HEADERS := $(wildcard include/*/*.h) $(wildcard src/port/*/*.h)
 
-# Lab hardware targets using bundled OpenOCD/nm directly and tools/dlt_codec.py.
-# Override per call, e.g. make hw-smoke HW_FAMILY=rp2350 HW_MEMORY=flash HW_BOARD=<board file>.
+# Lab hardware targets consuming embedded-control's OpenOCD configs and board discovery cache.
+# Override per call, e.g. make hw-smoke HW_FAMILY=rp2350 HW_MEMORY=flash HW_VARIANT=esp32c6_fh4.
+HW_CONTROL ?= ../embedded-control
 HW_FAMILY ?= rp2040
 BOARD_rp2040 ?= board/rp2040.toml
 BOARD_rp2350 ?= board/rp2350.toml
 BOARD_esp32c6 ?= board/esp32c6.toml
-HOST_rp2040 ?= lab-host-01
-HOST_rp2350 ?= lab-host-01
-HOST_esp32c6 ?= lab-host-02
 HW_BOARD ?= $(BOARD_$(HW_FAMILY))
 BOARD_$(HW_FAMILY) := $(HW_BOARD)
-board_field = $(shell sed -n 's/^$(1) *= *"\(.*\)"/\1/p' "$(HW_BOARD)")
-HW_HOST ?= $(or $(call board_field,host),$(HOST_$(HW_FAMILY)))
-HW_SERIAL ?= $(call board_field,probe_serial)
-HW_UART ?= $(call board_field,uart_device)
+HW_CACHE ?=
+HW_VARIANT ?=
+HW_HOST_OVERRIDE := $(if $(filter command line environment override,$(origin HW_HOST)),$(HW_HOST))
+HW_SERIAL_OVERRIDE := $(if $(filter command line environment override,$(origin HW_SERIAL)),$(HW_SERIAL))
+resolve_hw = $(shell $(PYTHON) -c 'import pathlib, sys, tomllib; \
+b_path, c_file, c_dir, fam, var_ov, host_ov, ser_ov, key = sys.argv[1:9]; \
+board = tomllib.loads(pathlib.Path(b_path).read_text())["board"] if pathlib.Path(b_path).is_file() else {}; \
+want_fam = board.get("family", fam); \
+want_var = var_ov or ("" if ser_ov else board.get("variant", "")); \
+paths = [pathlib.Path(c_file)] if c_file else (sorted(pathlib.Path(c_dir).glob("*.toml")) if pathlib.Path(c_dir).is_dir() else []); \
+rows = [tomllib.loads(p.read_text()).get("board", {}) for p in paths if p.is_file()]; \
+hits = [r for r in rows if r.get("family") == want_fam and (not want_var or r.get("variant") == want_var) and (not host_ov or r.get("host") == host_ov) and (not ser_ov or r.get("probe_serial") == ser_ov)]; \
+hits.sort(key=lambda r: r.get("measured_at", ""), reverse=True); \
+fallback = {"host": host_ov, "probe_serial": ser_ov}; \
+print(hits[0].get(key, "") if hits else fallback.get(key, ""))' \
+"$(HW_BOARD)" "$(HW_CACHE)" "$(HW_CONTROL)/boards" "$(HW_FAMILY)" "$(HW_VARIANT)" "$(HW_HOST_OVERRIDE)" "$(HW_SERIAL_OVERRIDE)" "$(1)")
+HW_HOST = $(or $(HW_HOST_OVERRIDE),$(call resolve_hw,host))
+HW_SERIAL = $(or $(HW_SERIAL_OVERRIDE),$(call resolve_hw,probe_serial))
 HW_MEMORY ?= sram
 HW_SECONDS ?= 5
 HW_SERVICE ?= switch-mode
@@ -153,19 +165,19 @@ NM_esp32c6 := riscv64-unknown-elf-nm
 NM ?= $(NM_$(HW_FAMILY))
 sym_addr = $(shell addr=$$($(NM) "$(HW_IMAGE)" | awk '$$3 == "$(1)" {print $$1}'); test -n "$$addr" && echo "0x$$addr" || { echo "missing symbol $(1) in $(HW_IMAGE)" >&2; exit 1; })
 
-RP_ADAPTER = -c "adapter serial $(HW_SERIAL)" -f interface/cmsis-dap.cfg -c "transport select swd" -c "set USE_CORE 0"
-OPENOCD_rp2040 = openocd $(RP_ADAPTER) -c "adapter speed 5000" -f target/rp2040.cfg
-OPENOCD_rp2350 = openocd-rpi $(RP_ADAPTER) -f target/rp2350.cfg -c "adapter speed 5000"
-ESP32C6_QUIRK_START = esp32c6 configure -event examine-start { irscan esp32c6.tap0 0x11; foreach v {0x4000000006 0x4200000006 0x5c0088402a 0x1000000001} { drscan esp32c6.tap0 41 [set v]; runtest 100 }; set ::_a0 [expr ((0x[drscan esp32c6.tap0 41 0]>>2)&0xffffffff)] }
-ESP32C6_QUIRK_END = esp32c6 configure -event examine-end { riscv dmi_write 0x04 [set ::_a0]; riscv dmi_write 0x17 0x23100a }
-OPENOCD_esp32c6 = openocd-esp32 -c "adapter serial $(HW_SERIAL)" -f board/esp32c6-builtin.cfg -c "$(ESP32C6_QUIRK_START)" -c "$(ESP32C6_QUIRK_END)"
+FLOCK = flock -w 10 '/tmp/probe-$(HW_SERIAL).lock'
+NO_PORTS = -c 'gdb_port disabled; tcl_port disabled; telnet_port disabled'
+RP_ADAPTER = $(NO_PORTS) -c 'adapter serial $(HW_SERIAL)' -f interface/cmsis-dap.cfg -c 'transport select swd' -c 'set USE_CORE 0'
+OPENOCD_rp2040 = $(FLOCK) openocd $(RP_ADAPTER) -c 'adapter speed 5000' -f target/rp2040.cfg
+OPENOCD_rp2350 = $(FLOCK) openocd-rpi $(RP_ADAPTER) -f target/rp2350.cfg -c 'adapter speed 5000'
+OPENOCD_esp32c6 = $(FLOCK) openocd-esp32 $(NO_PORTS) -c 'adapter serial $(HW_SERIAL)' -f board/esp32c6-builtin.cfg -c '$$(cat "$(HW_CONTROL)/openocd/esp32c6-quirks.cfg")'
 HW_OPENOCD = $(OPENOCD_$(HW_FAMILY))
 
-SRAM_BOOT_rp2040 = -c "mww 0x4005b000 0x40000000" -c "load_image image.elf" -c "verify_image image.elf" -c "mww 0xe000ed08 0x20000000" -c "reg sp [read_memory 0x20000000 32 1]" -c "reg pc [expr {[read_memory 0x20000004 32 1] & ~1}]"
-SRAM_BOOT_rp2350 = -c "mww 0x400db000 0x40000000" -c "load_image image.elf" -c "verify_image image.elf" -c "mww 0xe000ed08 0x20000000" -c "reg sp [read_memory 0x20000000 32 1]" -c "reg pc [expr {[read_memory 0x20000004 32 1] & ~1}]"
-SRAM_BOOT_esp32c6 = -c "load_image image.elf" -c "verify_image image.elf" -c "reg pc 0x40800000"
-LOAD_CMD_flash = -c "program image.elf verify reset exit"
-LOAD_CMD_sram = -c init -c "reset halt" $(SRAM_BOOT_$(HW_FAMILY)) -c resume -c shutdown
+SRAM_BOOT_rp2040 = -c '$$(cat "$(HW_CONTROL)/openocd/cortex-m-sram.cfg")' -c 'init; sram_boot_cortex_m image.elf 0x20000000 0x4005b000; shutdown'
+SRAM_BOOT_rp2350 = -c '$$(cat "$(HW_CONTROL)/openocd/cortex-m-sram.cfg")' -c 'init; sram_boot_cortex_m image.elf 0x20000000 0x400db000; shutdown'
+SRAM_BOOT_esp32c6 = -c 'init; sram_boot_esp32c6 image.elf 0x40800000; shutdown'
+LOAD_CMD_flash = -c 'program image.elf verify reset exit'
+LOAD_CMD_sram = $(SRAM_BOOT_$(HW_FAMILY))
 
 $(RP2040_GEN): tools/wiregen.py $(BOARD_rp2040)
 	$(PYTHON) tools/wiregen.py --board "$(BOARD_rp2040)" --root $(BUILD)/rp2040
@@ -201,25 +213,33 @@ hw-check: cross
 	uv run pytest -q tests/test_firmware_image.py
 
 hw-load: cross
-	ssh $(HW_HOST) 'd=$$(mktemp -d) && trap "rm -rf \"$$d\"" EXIT && cd "$$d" && cat > image.elf && $(HW_OPENOCD) $(LOAD_CMD_$(HW_MEMORY))' < $(HW_IMAGE)
+	@HOST="$(HW_HOST)"; SERIAL="$(HW_SERIAL)"; \
+	test -n "$$HOST" && test -n "$$SERIAL" || { echo "missing cached board for $(HW_FAMILY); check $(HW_CONTROL)/boards" >&2; exit 1; }; \
+	ssh "$$HOST" "d=\$$(mktemp -d) && trap 'rm -rf \"\$$d\"' EXIT && cd \"\$$d\" && cat > image.elf && $(HW_OPENOCD) $(LOAD_CMD_$(HW_MEMORY))" < $(HW_IMAGE)
 
 hw-smoke: hw-load
 	@ADDR=$(call sym_addr,tick_ms); test -n "$$ADDR"; \
-	ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "echo TICK0=[expr {[read_memory '$$ADDR' 32 1]}]" -c resume -c "sleep $$(($(HW_SECONDS) * 1000))" -c halt -c "echo TICK1=[expr {[read_memory '$$ADDR' 32 1]}]" -c resume -c shutdown' 2>&1 \
-		| awk -F= '/^TICK0=/{t0=$$2} /^TICK1=/{t1=$$2} END{dt=(t1-t0)/($(HW_SECONDS)*1000.0); printf "rate=%.3fx (t0=%d, t1=%d)\n", dt, t0, t1; if (dt < 0.9 || dt > 1.1) exit 1}'
+	ssh "$(HW_HOST)" "$(HW_OPENOCD) -c init -c halt -c 'echo TICK0=[expr {[read_memory '$$ADDR' 32 1]}]' -c resume -c 'sleep $$(($(HW_SECONDS) * 1000))' -c halt -c 'echo TICK1=[expr {[read_memory '$$ADDR' 32 1]}]' -c resume -c shutdown" 2>&1 \
+		| LC_ALL=C awk -F= '/^TICK0=/{t0=$$2} /^TICK1=/{t1=$$2} END{dt=(t1-t0)/($(HW_SECONDS)*1000.0); printf "rate=%.3fx (t0=%d, t1=%d)\n", dt, t0, t1; if (dt < 0.9 || dt > 1.1) exit 1}'
 
 hw-trace: cross
-	@ADDR=$(call sym_addr,trace_ringbuffer); test -n "$$ADDR"; \
-	ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "mdw '$$ADDR' 363" -c resume -c shutdown' 2>&1 \
-		| $(PYTHON) tools/dlt_codec.py trace-sram --base $$ADDR
+	@HOST="$(HW_HOST)"; SERIAL="$(HW_SERIAL)"; \
+	test -n "$$HOST" && test -n "$$SERIAL" || { echo "missing cached board for $(HW_FAMILY); check $(HW_CONTROL)/boards" >&2; exit 1; }; \
+	ADDR=$(call sym_addr,trace_ringbuffer); test -n "$$ADDR"; \
+	ssh "$$HOST" "$(HW_OPENOCD) -c init -c halt -c 'mdw '$$ADDR' 363' -c resume -c shutdown" 2>&1 \
+		| $(PYTHON) tools/dlt_codec.py trace-sram --base "$$ADDR"
 
 hw-rpc: cross
-	@RPC_ADDR=$(call sym_addr,rpc_ringbuffer); TRC_ADDR=$(call sym_addr,trace_ringbuffer); \
+	@HOST="$(HW_HOST)"; SERIAL="$(HW_SERIAL)"; \
+	test -n "$$HOST" && test -n "$$SERIAL" || { echo "missing cached board for $(HW_FAMILY); check $(HW_CONTROL)/boards" >&2; exit 1; }; \
+	RPC_ADDR=$(call sym_addr,rpc_ringbuffer); TRC_ADDR=$(call sym_addr,trace_ringbuffer); \
 	test -n "$$RPC_ADDR" && test -n "$$TRC_ADDR"; \
-	MWW=$$(ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "mdw '$$RPC_ADDR' 11" -c resume -c shutdown' 2>&1 \
-		| $(PYTHON) tools/dlt_codec.py plan-rpc --base $$RPC_ADDR --service $(HW_SERVICE) --args $(HW_ARGS)); \
-	ssh $(HW_HOST) '$(HW_OPENOCD) -c init -c halt -c "'"$$MWW"'" -c resume -c "sleep 50" -c halt -c "mdw '$$TRC_ADDR' 363" -c resume -c shutdown' 2>&1 \
-		| $(PYTHON) tools/dlt_codec.py check-rpc --base $$TRC_ADDR --service $(HW_SERVICE)
+	SNAP=$$(ssh "$$HOST" "$(HW_OPENOCD) -c init -c halt -c 'mdw '$$RPC_ADDR' 11' -c 'mdw '$$TRC_ADDR' 2' -c shutdown" 2>&1); \
+	PREV=$$(printf '%s\n' "$$SNAP" | PYTHONPATH=tools $(PYTHON) -c 'import dlt_codec, sys; print(dlt_codec.read_mdw_words(sys.stdin.read(), int(sys.argv[1], 0), 1)[0])' "$$TRC_ADDR"); \
+	MWW=$$(printf '%s\n' "$$SNAP" | $(PYTHON) tools/dlt_codec.py plan-rpc --base "$$RPC_ADDR" --service "$(HW_SERVICE)" --args $(HW_ARGS)); \
+	test -n "$$PREV" && test -n "$$MWW"; \
+	ssh "$$HOST" "$(HW_OPENOCD) -c init -c halt -c '$$MWW' -c resume -c 'sleep 50' -c halt -c 'mdw '$$TRC_ADDR' 363' -c resume -c shutdown" 2>&1 \
+		| $(PYTHON) tools/dlt_codec.py check-rpc --base "$$TRC_ADDR" --service "$(HW_SERVICE)" --after-writes "$$PREV"
 
 clean:
 	rm -rf $(BUILD)

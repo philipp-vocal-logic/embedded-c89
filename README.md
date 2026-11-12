@@ -36,7 +36,7 @@ uv run harness check  # all policy checks from .policy/workflow.toml
 
 ## Wiring
 
-Board configs in `board/<family>.toml` define signals and periodic tasks (each task `name` binds to `app_<name>_run`).
+Board configs in `board/<family>.toml` define compile-time target `family`/`variant` (`<family>_<slug>`), signals, and periodic tasks (each task `name` binds to `app_<name>_run`). Transient lab topology (`host`, `probe_serial`, `uart_device`, `recovery_uart_device`, `measured_at`) lives exclusively in [`../embedded-control/boards/*.toml`](../embedded-control/AGENTS.md).
 
 ```bash
 make gen         # regenerate include/gen/wiring_gen.h and src/gen/wiring_gen.c
@@ -47,7 +47,7 @@ make gen-check   # verify committed generated files are up to date
 
 `make cross` builds `build/{rp2040,rp2350}/{flash,sram}/firmware.elf` and `build/esp32c6/sram/firmware.elf` with full DWARF debug symbols (`-g`).
 
-Lab targets drive `openocd`/`openocd-rpi`/`openocd-esp32`, `nm`, and `tools/dlt_codec.py` directly over SSH (override `HW_FAMILY`, `HW_MEMORY`, `HW_BOARD`, `HW_HOST`, `HW_SECONDS`, `HW_SERVICE`, `HW_ARGS`):
+Lab targets consume `../embedded-control/openocd/*.cfg` and `../embedded-control/boards/*.toml`, driving `openocd`/`openocd-rpi`/`openocd-esp32` under `flock`, `nm`, and `tools/dlt_codec.py` over SSH (override `HW_CONTROL`, `HW_CACHE`, `HW_FAMILY`, `HW_VARIANT`, `HW_MEMORY`, `HW_BOARD`, `HW_HOST`, `HW_SERIAL`, `HW_SECONDS`, `HW_SERVICE`, `HW_ARGS`):
 
 ```bash
 make hw-check    # validate board wiring and ELF image segments/entry/headers

@@ -14,16 +14,21 @@ from pathlib import Path
 
 PIN_COUNT, MAX_TASKS = 30, 8
 FAMILY_PIN_COUNTS = {"rp2040": 30, "rp2350": 30, "esp32c6": 31}
-VARIANT_FAMILIES = {"pico": "rp2040", "pico_w": "rp2040", "pico2": "rp2350", "pico2_w": "rp2350"}
 PICO_PINS, PICOW_PINS = frozenset({23, 24, 29}), frozenset({23, 24, 25, 29})
-RESERVED_PINS = {"pico": PICO_PINS, "pico_w": PICOW_PINS, "pico2": PICO_PINS, "pico2_w": PICOW_PINS}
-BOARD_KEYS = frozenset(
-    {"name", "family", "probe_serial", "variant", "host", "uart_device", "recovery_uart_device"}
-)
+ESP32C6_RESERVED_BASE = frozenset({12, 13, *range(24, 31)})
+RESERVED_PINS = {
+    "rp2040_pico": PICO_PINS,
+    "rp2040_pico_w": PICOW_PINS,
+    "rp2350_pico2": PICO_PINS,
+    "rp2350_pico2_w": PICOW_PINS,
+    "esp32c6_fh4": ESP32C6_RESERVED_BASE | {10, 11},
+    "esp32c6_qfn40": ESP32C6_RESERVED_BASE | {14},
+}
+VARIANT_FAMILIES = {variant: variant.split("_", 1)[0] for variant in RESERVED_PINS}
+BOARD_KEYS = frozenset({"name", "family", "variant"})
 SIGNAL_KEYS = frozenset({"name", "pin", "dir", "active", "pull"})
 TASK_KEYS = frozenset({"name", "period_ms", "offset_ms"})
 SIGNAL_NAME, TASK_NAME = re.compile(r"[A-Z][A-Z0-9_]*\Z"), re.compile(r"[a-z][a-z0-9_]*\Z")
-TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]*\Z")
 DIRS = {"in": "HAL_DIR_IN", "out": "HAL_DIR_OUT"}
 PULLS = {"none": "HAL_PULL_NONE", "up": "HAL_PULL_UP", "down": "HAL_PULL_DOWN"}
 ACTIVES = {"high": "HAL_TRUE", "low": "HAL_FALSE"}
@@ -133,21 +138,12 @@ def _section_violations(
     return found
 
 
-def _variant_and_device_violations(board: dict, family: str) -> list[str]:
+def _variant_violations(board: dict, family: str) -> list[str]:
     found = _choice_violation("board", "variant", board, VARIANT_FAMILIES)
     variant, expected_family = board.get("variant"), VARIANT_FAMILIES.get(str(board.get("variant")))
     if expected_family and family in FAMILY_PIN_COUNTS and expected_family != family:
         found.append(f"board: variant '{variant}' requires family '{expected_family}'")
-    found += [
-        f"board: {k} must match {TOKEN.pattern}"
-        for k in ("probe_serial", "host")
-        if k in board and not TOKEN.match(str(board[k]))
-    ]
-    return found + [
-        f"board: {k} must start with '/dev/serial/by-id/'"
-        for k in ("uart_device", "recovery_uart_device")
-        if k in board and not str(board[k]).startswith("/dev/serial/by-id/")
-    ]
+    return found
 
 
 def _board_violations(raw: dict) -> tuple[list[str], int, frozenset[int]]:
@@ -159,7 +155,7 @@ def _board_violations(raw: dict) -> tuple[list[str], int, frozenset[int]]:
         found.append("board: name must be a non-empty string")
     family = str(board.get("family", "rp2040"))
     found += _choice_violation("board", "family", board, FAMILY_PIN_COUNTS)
-    found += _variant_and_device_violations(board, family)
+    found += _variant_violations(board, family)
     return (
         found,
         FAMILY_PIN_COUNTS.get(family, PIN_COUNT),
@@ -219,7 +215,7 @@ def _apply_outputs(root: Path, outputs: dict[str, str], check_only: bool) -> lis
         for path, text in outputs.items()
         if not (root / path).is_file() or (root / path).read_text(encoding="utf-8") != text
     ]
-    for path, text in outputs.items() if not check_only and stale else ():
+    for path, text in outputs.items() if not check_only else ():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         (root / path).write_text(text, encoding="utf-8")
     return stale if check_only else []

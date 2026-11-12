@@ -1,11 +1,8 @@
-# ESP32-C6 demo wiring.
+# ESP32-C6 (QFN40) demo wiring.
 [board]
 name = "esp32c6"
-host = "lab-host-02"
 family = "esp32c6"
-probe_serial = "02:00:00:00:00:01"
-uart_device = "/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_02:00:00:00:00:01-if00"
-recovery_uart_device = "/dev/serial/by-id/usb-Silicon_Labs_CP2102N_USB_to_UART_Bridge_Controller_00000000000000000000000000000001-if00-port0"
+variant = "esp32c6_qfn40"
 
 [[signals]]
 name = "LED_STATUS"
@@ -15,7 +12,7 @@ active = "high"
 
 [[signals]]
 name = "LED_USER"
-pin = 14
+pin = 15
 dir = "out"
 active = "high"
 

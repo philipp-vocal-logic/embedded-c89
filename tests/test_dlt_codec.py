@@ -97,9 +97,35 @@ def test_cli_trace_plan_and_check_rpc(monkeypatch, capsys):
     assert trace_doc["packets"][0]["message_id"] == "0x000003ff"
 
     monkeypatch.setattr("sys.stdin", io.StringIO(dump))
-    assert dlt_codec.main(["check-rpc", "--base", hex(base), "--service", "switch-mode"]) == 0
+    assert (
+        dlt_codec.main(
+            ["check-rpc", "--base", hex(base), "--service", "switch-mode", "--after-writes", "0"]
+        )
+        == 0
+    )
     rpc_doc = tomllib.loads(capsys.readouterr().out)
     assert rpc_doc["rpc"]["status"] == 0 and rpc_doc["rpc"]["detail"] == 1
+
+    # Stale 0x03ff response (no new writes since after_writes=1, or only non-RPC heartbeat since)
+    monkeypatch.setattr("sys.stdin", io.StringIO(dump))
+    assert (
+        dlt_codec.main(
+            ["check-rpc", "--base", hex(base), "--service", "switch-mode", "--after-writes", "1"]
+        )
+        == 2
+    )
+    assert "[ERR_DLT]" in capsys.readouterr().err
+
+    heartbeat = dlt_codec.encode_packet(0x0102, (1,), counter=2, timestamp_ms=60)
+    _apply_writes(base, words, dlt_codec.plan_ringbuffer_push(words[:11], heartbeat, base))
+    monkeypatch.setattr("sys.stdin", io.StringIO(_build_mdw_dump(base, words)))
+    assert (
+        dlt_codec.main(
+            ["check-rpc", "--base", hex(base), "--service", "switch-mode", "--after-writes", "1"]
+        )
+        == 2
+    )
+    assert "[ERR_DLT]" in capsys.readouterr().err
 
     error_words = _empty_ring_words(capacity=4)
     bad_resp = dlt_codec.encode_packet(dlt_codec.RPC_RESPONSE_ID, (4, 9), counter=2)
