@@ -1,0 +1,125 @@
+#include "hal/hal_gpio.h"
+#include "hal/hal_tick.h"
+#include "rp2xxx_registers.h"
+
+static void wait_for_bits(hal_u32 address, hal_u32 mask)
+{
+    hal_u32 timeout = RP2XXX_WAIT_TIMEOUT;
+    while (((RP2XXX_REGISTER(address) & mask) != mask) && (timeout > 0U))
+    {
+        timeout--;
+    }
+}
+
+static void release_reset(hal_u32 mask)
+{
+    RP2XXX_REGISTER(RP2XXX_RESETS_RESET + RP2XXX_CLEAR_ALIAS) = mask;
+    wait_for_bits(RP2XXX_RESETS_DONE, mask);
+}
+
+/* Without this clk_ref (and clk_sys, which follows it after reset) runs from the
+ * ring oscillator at a few MHz and the 1 us timer tick is far too slow. */
+static void start_reference_clock(void)
+{
+    RP2XXX_REGISTER(RP2XXX_XOSC_STARTUP) = RP2XXX_XOSC_STARTUP_DELAY;
+    RP2XXX_REGISTER(RP2XXX_XOSC_CONTROL) = RP2XXX_XOSC_ENABLE_RANGE_1_15MHZ;
+    wait_for_bits(RP2XXX_XOSC_STATUS, RP2XXX_XOSC_STABLE);
+    RP2XXX_REGISTER(RP2XXX_CLOCK_REFERENCE_CONTROL) = RP2XXX_CLOCK_REFERENCE_SOURCE_XOSC;
+    wait_for_bits(RP2XXX_CLOCK_REFERENCE_SELECTED, RP2XXX_CLOCK_REFERENCE_SELECTED_XOSC);
+}
+
+static hal_u32 pin_mask(hal_u8 pin)
+{
+    const hal_u32 bit0 = 1U;
+    return bit0 << (pin & 31U);
+}
+
+static hal_u32 pad_bits(hal_dir dir, hal_pull pull)
+{
+    hal_u32 bits = RP2XXX_PAD_SCHMITT;
+    if (dir == HAL_DIR_IN)
+    {
+        bits |= RP2XXX_PAD_IE;
+    }
+    if (pull == HAL_PULL_UP)
+    {
+        bits |= RP2XXX_PAD_PUE;
+    }
+    else if (pull == HAL_PULL_DOWN)
+    {
+        bits |= RP2XXX_PAD_PDE;
+    }
+    else
+    {
+        /* HAL_PULL_NONE: no pull resistor. */
+    }
+    return bits;
+}
+
+hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
+{
+    hal_status status = HAL_ERR_PIN;
+    if (pin < RP2XXX_GPIO_PIN_COUNT)
+    {
+        const hal_u32 mask = pin_mask(pin);
+        release_reset(RP2XXX_RESET_IO_BANK0 | RP2XXX_RESET_PADS_BANK0);
+        RP2XXX_REGISTER(RP2XXX_PAD(pin)) = pad_bits(dir, pull);
+        RP2XXX_REGISTER(RP2XXX_GPIO_CONTROL(pin)) = RP2XXX_FUNCSEL_SIO;
+        if (dir == HAL_DIR_OUT)
+        {
+            RP2XXX_REGISTER(RP2XXX_SIO_GPIO_OUT_CLEAR) = mask;
+            RP2XXX_REGISTER(RP2XXX_SIO_GPIO_OE_SET) = mask;
+        }
+        else
+        {
+            RP2XXX_REGISTER(RP2XXX_SIO_GPIO_OE_CLEAR) = mask;
+        }
+        status = HAL_OK;
+    }
+    return status;
+}
+
+hal_status hal_gpio_write(hal_u8 pin, hal_bool high)
+{
+    hal_status status = HAL_ERR_PIN;
+    if (pin < RP2XXX_GPIO_PIN_COUNT)
+    {
+        const hal_u32 address =
+            (high == HAL_FALSE) ? RP2XXX_SIO_GPIO_OUT_CLEAR : RP2XXX_SIO_GPIO_OUT_SET;
+        RP2XXX_REGISTER(address) = pin_mask(pin);
+        status = HAL_OK;
+    }
+    return status;
+}
+
+hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
+{
+    hal_status status = HAL_ERR_PIN;
+    if (high == HAL_NULL)
+    {
+        status = HAL_ERR_ARG;
+    }
+    else if (pin < RP2XXX_GPIO_PIN_COUNT)
+    {
+        *high = ((RP2XXX_REGISTER(RP2XXX_SIO_GPIO_IN) & (pin_mask(pin))) != 0U) ? HAL_TRUE
+                                                                                : HAL_FALSE;
+        status = HAL_OK;
+    }
+    else
+    {
+        /* Invalid pin: leave *high untouched. */
+    }
+    return status;
+}
+
+void hal_port_tick_init(void)
+{
+    start_reference_clock();
+    rp2xxx_enable_tick_clock(RP2XXX_CLOCK_REFERENCE_MHZ);
+    release_reset(RP2XXX_RESET_TIMER);
+}
+
+hal_u32 hal_port_tick_us(void)
+{
+    return RP2XXX_REGISTER(RP2XXX_TIMER_RAWL);
+}

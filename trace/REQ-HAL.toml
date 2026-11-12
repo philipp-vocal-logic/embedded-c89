@@ -11,4 +11,5 @@ tests = [
     "tests/test_hal.c::test_rejects_invalid_use",
     "tests/test_hal.c::test_set_drives_active_level",
     "tests/test_hal.c::test_signal_rejects_faulty_pin",
+    "tests/test_hal.c::test_tick_accumulates_microseconds_and_wraps",
 ]

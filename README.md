@@ -17,7 +17,7 @@ main ──> wiring (generated) ──> app ──> hal <── port/host    (fa
 | support | `include/support`, `src/support` | `dsp_math`, `crc16`, `ring_queue`, `lifo_stack` |
 | control | `include/control`, `src/control` | Filters (`debounce_filter`, `ema_filter`, `moving_average`, `median3_filter`), `integrator`, regulators (`pid_regulator`, `hysteresis_regulator`) |
 | service | `include/service`, `src/service` | `parameter_store`, `dlt_logger`, `dlt_ringbuffer`, `dlt_rpc` |
-| port | `src/port/{host,rp2040,rp2350,esp32c6}` | Host fake (with fault injection) and bare-metal target ports |
+| port | `src/port/{host,common,rp2xxx,rp2040,rp2350,esp32c6}` | Host fake (with fault injection), shared runtime/RP2xxx driver, and bare-metal target ports |
 | app | `include/app`, `src/app` | `heartbeat` and `button` tasks with DLT logging and RPC manual control |
 | scheduler | `include/scheduler`, `src/scheduler` | Static cooperative millisecond scheduler with overrun counter |
 | wiring | `board/*.toml` → `include/gen`, `src/gen` | Generated signal and task tables (`wiring_init()`) |

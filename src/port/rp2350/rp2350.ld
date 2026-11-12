@@ -7,7 +7,7 @@ MEMORY
     RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 520K
 }
 
-ENTRY(rp2350_reset)
+ENTRY(port_reset)
 
 SECTIONS
 {
@@ -23,24 +23,24 @@ SECTIONS
     .data :
     {
         . = ALIGN(4);
-        rp2350_copy_start = .;
+        port_copy_start = .;
         *(.data*)
         . = ALIGN(4);
-        rp2350_copy_end = .;
+        port_copy_end = .;
     } > RAM AT > FLASH
-    rp2350_copy_load = LOADADDR(.data);
+    port_copy_load = LOADADDR(.data);
 
     .bss (NOLOAD) :
     {
         . = ALIGN(4);
-        rp2350_zero_start = .;
+        port_zero_start = .;
         *(.bss*)
         *(COMMON)
         . = ALIGN(4);
-        rp2350_zero_end = .;
+        port_zero_end = .;
     } > RAM
 
-    rp2350_stack_top = ORIGIN(RAM) + LENGTH(RAM);
+    port_stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }
 
-ASSERT(rp2350_zero_end + 4096 <= rp2350_stack_top, "RAM overflow: insufficient stack space");
+ASSERT(port_zero_end + 4096 <= port_stack_top, "RAM overflow: insufficient stack space");

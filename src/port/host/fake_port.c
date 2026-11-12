@@ -7,7 +7,7 @@ static hal_dir fake_dir[HAL_GPIO_PIN_COUNT];
 static hal_pull fake_pull[HAL_GPIO_PIN_COUNT];
 static hal_bool fake_level[HAL_GPIO_PIN_COUNT];
 static hal_bool fake_fault[HAL_GPIO_PIN_COUNT];
-static hal_u32 fake_now_ms = 0U;
+static hal_u32 fake_now_us = 0U;
 
 static hal_bool is_usable(hal_u8 pin)
 {
@@ -25,7 +25,7 @@ void fake_port_reset(void)
         fake_level[pin] = HAL_FALSE;
         fake_fault[pin] = HAL_FALSE;
     }
-    fake_now_ms = 0U;
+    hal_tick_init();
 }
 
 void fake_port_set_input(hal_u8 pin, hal_bool high)
@@ -61,7 +61,12 @@ hal_pull fake_port_pull(hal_u8 pin)
 
 void fake_port_set_tick(hal_u32 now_ms)
 {
-    fake_now_ms = now_ms;
+    fake_now_us = now_ms * HAL_US_PER_MS;
+}
+
+void fake_port_set_tick_us(hal_u32 now_us)
+{
+    fake_now_us = now_us;
 }
 
 hal_status hal_gpio_configure(hal_u8 pin, hal_dir dir, hal_pull pull)
@@ -108,12 +113,12 @@ hal_status hal_gpio_read(hal_u8 pin, hal_bool *high)
     return status;
 }
 
-void hal_tick_init(void)
+void hal_port_tick_init(void)
 {
-    fake_now_ms = 0U;
+    fake_now_us = 0U;
 }
 
-hal_u32 hal_tick_now_ms(void)
+hal_u32 hal_port_tick_us(void)
 {
-    return fake_now_ms;
+    return fake_now_us;
 }

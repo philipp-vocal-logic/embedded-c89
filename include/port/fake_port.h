@@ -11,5 +11,6 @@ hal_bool fake_port_output(hal_u8 pin);
 hal_bool fake_port_is_configured(hal_u8 pin);
 hal_pull fake_port_pull(hal_u8 pin);
 void fake_port_set_tick(hal_u32 now_ms);
+void fake_port_set_tick_us(hal_u32 now_us);
 
 #endif /* FAKE_PORT_H */

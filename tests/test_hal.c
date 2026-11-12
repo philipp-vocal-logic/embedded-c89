@@ -94,6 +94,25 @@ static void test_fake_port_bounds_and_tick_reset(void)
     TEST_ASSERT_EQUAL_UINT32(0U, hal_tick_now_ms());
 }
 
+static void test_tick_accumulates_microseconds_and_wraps(void)
+{
+    fake_port_set_tick_us(400U);
+    TEST_ASSERT_EQUAL_UINT32(0U, hal_tick_now_ms());
+    fake_port_set_tick_us(1250U);
+    TEST_ASSERT_EQUAL_UINT32(1U, hal_tick_now_ms());
+    fake_port_set_tick_us(2000U);
+    TEST_ASSERT_EQUAL_UINT32(2U, hal_tick_now_ms());
+
+    /* Advance past 2^32 us (~71.58 min) in two steps and wrap across 0xFFFFFFFFU. */
+    hal_tick_init();
+    fake_port_set_tick_us(0x80000000U);
+    TEST_ASSERT_EQUAL_UINT32(2147483U, hal_tick_now_ms()); /* rest: 648 us */
+    fake_port_set_tick_us(0xFFFFFC18U);
+    TEST_ASSERT_EQUAL_UINT32(4294966U, hal_tick_now_ms()); /* rest: 296 us */
+    fake_port_set_tick_us(704U);                           /* delta across wrap: 1704 us */
+    TEST_ASSERT_EQUAL_UINT32(4294968U, hal_tick_now_ms()); /* rest: 0 us */
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -103,5 +122,6 @@ int main(void)
     RUN_TEST(test_rejects_invalid_use);
     RUN_TEST(test_signal_rejects_faulty_pin);
     RUN_TEST(test_fake_port_bounds_and_tick_reset);
+    RUN_TEST(test_tick_accumulates_microseconds_and_wraps);
     return UNITY_END();
 }

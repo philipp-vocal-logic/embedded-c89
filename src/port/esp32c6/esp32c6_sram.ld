@@ -22,26 +22,26 @@ SECTIONS
     .data :
     {
         . = ALIGN(4);
-        esp32c6_copy_start = .;
+        port_copy_start = .;
         *(.data*)
         *(.sdata*)
         . = ALIGN(4);
-        esp32c6_copy_end = .;
+        port_copy_end = .;
     } > RAM
-    esp32c6_copy_load = LOADADDR(.data);
+    port_copy_load = LOADADDR(.data);
 
     .bss (NOLOAD) :
     {
         . = ALIGN(4);
-        esp32c6_zero_start = .;
+        port_zero_start = .;
         *(.bss*)
         *(.sbss*)
         *(COMMON)
         . = ALIGN(4);
-        esp32c6_zero_end = .;
+        port_zero_end = .;
     } > RAM
 
-    esp32c6_stack_top = ORIGIN(RAM) + LENGTH(RAM);
+    port_stack_top = ORIGIN(RAM) + LENGTH(RAM);
 }
 
-ASSERT(esp32c6_zero_end + 4096 <= esp32c6_stack_top, "RAM overflow: insufficient stack space");
+ASSERT(port_zero_end + 4096 <= port_stack_top, "RAM overflow: insufficient stack space");

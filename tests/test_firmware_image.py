@@ -100,13 +100,11 @@ def parse_image(raw: bytes) -> Image:
     return Image(machine, entry, tuple(segments), _parse_symtab(raw, shoff, shentsize, shnum))
 
 
-def _check_alignment_and_sram_symbols(
-    image: Image, prefix: str, sram_start: int, sram_end: int
-) -> None:
+def _check_alignment_and_sram_symbols(image: Image, sram_start: int, sram_end: int) -> None:
     for seg in image.segments:
         assert seg.address % 4 == 0 and len(seg.content) % 4 == 0 and seg.memory_size % 4 == 0
     for suffix in ("copy_load", "copy_start", "copy_end", "zero_start", "zero_end"):
-        assert image.symbols[f"{prefix}_{suffix}"] % 4 == 0
+        assert image.symbols[f"port_{suffix}"] % 4 == 0
     for name in REQUIRED_SRAM_SYMBOLS:
         address = image.symbols[name]
         assert sram_start <= address < sram_end and address % 4 == 0
@@ -164,7 +162,7 @@ def test_flash_vector_table_follows_boot2(images):
     _check_cortex_m_vectors(
         images["flash"], FLASH_START + 256, FLASH_START, RP2040_FLASH_END, RP2040_SRAM_END
     )
-    _check_alignment_and_sram_symbols(images["flash"], "rp2040", SRAM_START, RP2040_SRAM_END)
+    _check_alignment_and_sram_symbols(images["flash"], SRAM_START, RP2040_SRAM_END)
 
 
 def test_sram_image_lies_entirely_in_sram(images):
@@ -172,7 +170,7 @@ def test_sram_image_lies_entirely_in_sram(images):
         images["sram"], SRAM_START, SRAM_START, RP2040_SRAM_END, RP2040_SRAM_END
     )
     assert min(seg.address for seg in images["sram"].segments) == SRAM_START
-    _check_alignment_and_sram_symbols(images["sram"], "rp2040", SRAM_START, RP2040_SRAM_END)
+    _check_alignment_and_sram_symbols(images["sram"], SRAM_START, RP2040_SRAM_END)
 
 
 def test_sram_image_has_no_boot2(images):
@@ -182,7 +180,7 @@ def test_sram_image_has_no_boot2(images):
 def test_rp2350_flash_image_has_vector_table_and_image_block(images):
     image = parse_image((REPO / "build" / "rp2350" / "flash" / "firmware.elf").read_bytes())
     _check_cortex_m_vectors(image, FLASH_START, FLASH_START, RP2350_FLASH_END, RP2350_SRAM_END)
-    _check_alignment_and_sram_symbols(image, "rp2350", SRAM_START, RP2350_SRAM_END)
+    _check_alignment_and_sram_symbols(image, SRAM_START, RP2350_SRAM_END)
     head = image.segments[0].content[:4096]
     start = head.find(RP2350_BLOCK_START)
     assert start >= 0 and start % 4 == 0 and head.find(RP2350_BLOCK_END, start) > start
@@ -191,7 +189,7 @@ def test_rp2350_flash_image_has_vector_table_and_image_block(images):
 def test_rp2350_sram_image_lies_entirely_in_sram(images):
     image = parse_image((REPO / "build" / "rp2350" / "sram" / "firmware.elf").read_bytes())
     _check_cortex_m_vectors(image, SRAM_START, SRAM_START, RP2350_SRAM_END, RP2350_SRAM_END)
-    _check_alignment_and_sram_symbols(image, "rp2350", SRAM_START, RP2350_SRAM_END)
+    _check_alignment_and_sram_symbols(image, SRAM_START, RP2350_SRAM_END)
 
 
 def test_esp32c6_sram_image_lies_in_usable_hp_sram(images):
@@ -200,7 +198,7 @@ def test_esp32c6_sram_image_lies_in_usable_hp_sram(images):
     assert all(
         seg.address >= ESP32C6_SRAM_START and seg.end <= ESP32C6_SRAM_END for seg in image.segments
     )
-    _check_alignment_and_sram_symbols(image, "esp32c6", ESP32C6_SRAM_START, ESP32C6_SRAM_END)
+    _check_alignment_and_sram_symbols(image, ESP32C6_SRAM_START, ESP32C6_SRAM_END)
     fault_address = image.symbols["esp32c6_fault"]
     assert ESP32C6_SRAM_START <= fault_address < ESP32C6_SRAM_END and fault_address % 256 == 0
     esp_wiring = (REPO / "build" / "esp32c6" / "src" / "gen" / "wiring_gen.c").read_text(

@@ -21,36 +21,39 @@ ESP32C6_FLAGS := $(EMBED_FLAGS) -march=rv32imac_zicsr -mabi=ilp32 -mno-relax
 CROSS_LDFLAGS := -nostdlib -Wl,--gc-sections -lgcc
 ESP32C6_LDFLAGS := $(CROSS_LDFLAGS) -Wl,--no-warn-rwx-segments
 
+PORT_COMMON_DIR := src/port/common
+RP2XXX_DIR := src/port/rp2xxx
 RP2040_DIR := src/port/rp2040
 RP2350_DIR := src/port/rp2350
 ESP32C6_DIR := src/port/esp32c6
+RP2XXX_INC := -I$(PORT_COMMON_DIR) -I$(RP2XXX_DIR)
 
 SUPPORT_SRC := $(sort $(wildcard src/support/*.c))
 CONTROL_SRC := $(sort $(wildcard src/control/*.c))
 SERVICE_SRC := $(sort $(wildcard src/service/*.c))
-LOGIC_SRC := src/hal/hal_signal.c src/scheduler/scheduler.c src/app/app_heartbeat.c \
-             src/app/app_button.c src/wiring/wiring.c \
+LOGIC_SRC := src/hal/hal_signal.c src/hal/hal_tick.c src/scheduler/scheduler.c \
+             src/app/app_heartbeat.c src/app/app_button.c src/wiring/wiring.c \
              $(SUPPORT_SRC) $(CONTROL_SRC) $(SERVICE_SRC)
 CORE_SRC := $(LOGIC_SRC) src/gen/wiring_gen.c
 HOST_SRC := $(CORE_SRC) src/port/host/fake_port.c
 COV_SRC := $(LOGIC_SRC) src/port/host/fake_port.c
-RP2040_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2040_DIR)/rp2040_port.c $(RP2040_DIR)/startup.c
+TARGET_BASE_SRC := $(LOGIC_SRC) src/main.c $(PORT_COMMON_DIR)/port_runtime.c
+RP2XXX_BASE_SRC := $(TARGET_BASE_SRC) $(RP2XXX_DIR)/rp2xxx_port.c $(RP2XXX_DIR)/cortex_m_startup.c
+RP2040_BASE_SRC := $(RP2XXX_BASE_SRC) $(RP2040_DIR)/rp2040_tick.c
 RP2040_GEN := $(BUILD)/rp2040/src/gen/wiring_gen.c
-RP2040_SRC := $(RP2040_BASE_SRC) $(RP2040_GEN)
-BOOT2_SRC := $(wildcard $(RP2040_DIR)/rp2040_boot2.c)
-RP2350_PORT_SRC := $(sort $(wildcard $(RP2350_DIR)/*.c))
-RP2350_BASE_SRC := $(LOGIC_SRC) src/main.c $(RP2350_DIR)/rp2350_port.c $(RP2350_DIR)/startup.c
+BOOT2_SRC := $(RP2040_DIR)/rp2040_boot2.c
+RP2040_SRC := $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC)
+RP2350_BASE_SRC := $(RP2XXX_BASE_SRC) $(RP2350_DIR)/rp2350_tick.c
 RP2350_GEN := $(BUILD)/rp2350/src/gen/wiring_gen.c
-RP2350_BLOCK_SRC := $(wildcard $(RP2350_DIR)/rp2350_image_block.c)
+RP2350_BLOCK_SRC := $(RP2350_DIR)/rp2350_image_block.c
 RP2350_SRC := $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC)
-ESP32C6_PORT_SRC := $(sort $(wildcard $(ESP32C6_DIR)/*.c))
-ESP32C6_BASE_SRC := $(LOGIC_SRC) src/main.c $(ESP32C6_DIR)/esp32c6_port.c $(ESP32C6_DIR)/startup.c
+ESP32C6_BASE_SRC := $(TARGET_BASE_SRC) $(ESP32C6_DIR)/esp32c6_port.c $(ESP32C6_DIR)/startup.c
 ESP32C6_GEN := $(BUILD)/esp32c6/src/gen/wiring_gen.c
 ESP32C6_SRC := $(ESP32C6_BASE_SRC) $(ESP32C6_GEN)
 
 IMAGES := $(BUILD)/rp2040/flash/firmware.elf $(BUILD)/rp2040/sram/firmware.elf \
-          $(if $(RP2350_PORT_SRC),$(BUILD)/rp2350/flash/firmware.elf $(BUILD)/rp2350/sram/firmware.elf) \
-          $(if $(ESP32C6_PORT_SRC),$(BUILD)/esp32c6/sram/firmware.elf)
+          $(BUILD)/rp2350/flash/firmware.elf $(BUILD)/rp2350/sram/firmware.elf \
+          $(BUILD)/esp32c6/sram/firmware.elf
 
 HOST_OBJ := $(patsubst %.c,$(BUILD)/obj/%.o,$(HOST_SRC))
 COV_OBJ := $(patsubst %.c,$(COV_DIR)/obj/%.o,$(HOST_SRC))
@@ -113,14 +116,14 @@ test-all: test
 
 lint: $(RP2040_GEN) $(RP2350_GEN) $(ESP32C6_GEN)
 	$(CPPCHECK) -Iinclude $(HOST_SRC)
-	$(CPPCHECK) -I$(BUILD)/rp2040/include -Iinclude -I$(RP2040_DIR) $(RP2040_SRC) $(BOOT2_SRC)
-	$(if $(RP2350_PORT_SRC),$(CPPCHECK) -I$(BUILD)/rp2350/include -Iinclude -I$(RP2350_DIR) $(RP2350_SRC))
-	$(if $(ESP32C6_PORT_SRC),$(CPPCHECK) -I$(BUILD)/esp32c6/include -Iinclude -I$(ESP32C6_DIR) $(ESP32C6_SRC))
+	$(CPPCHECK) -I$(BUILD)/rp2040/include -Iinclude $(RP2XXX_INC) -I$(RP2040_DIR) $(RP2040_SRC)
+	$(CPPCHECK) -I$(BUILD)/rp2350/include -Iinclude $(RP2XXX_INC) -I$(RP2350_DIR) $(RP2350_SRC)
+	$(CPPCHECK) -I$(BUILD)/esp32c6/include -Iinclude -I$(PORT_COMMON_DIR) -I$(ESP32C6_DIR) $(ESP32C6_SRC)
 	$(CPPCHECK_BASE) -Iinclude -Itests $(TEST_SRC)
 	clang-tidy --quiet $(HOST_SRC) -- -std=c89 -Iinclude
-	clang-tidy --quiet $(RP2040_SRC) $(BOOT2_SRC) -- -std=c89 -target armv6m-none-eabi -I$(BUILD)/rp2040/include -Iinclude -I$(RP2040_DIR)
-	$(if $(RP2350_PORT_SRC),clang-tidy --quiet $(RP2350_SRC) -- -std=c89 -target armv8m.main-none-eabi -I$(BUILD)/rp2350/include -Iinclude -I$(RP2350_DIR))
-	$(if $(ESP32C6_PORT_SRC),clang-tidy --quiet $(ESP32C6_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac_zicsr -mabi=ilp32 -I$(BUILD)/esp32c6/include -Iinclude -I$(ESP32C6_DIR))
+	clang-tidy --quiet $(RP2040_SRC) -- -std=c89 -target armv6m-none-eabi -I$(BUILD)/rp2040/include -Iinclude $(RP2XXX_INC) -I$(RP2040_DIR)
+	clang-tidy --quiet $(RP2350_SRC) -- -std=c89 -target armv8m.main-none-eabi -I$(BUILD)/rp2350/include -Iinclude $(RP2XXX_INC) -I$(RP2350_DIR)
+	clang-tidy --quiet $(ESP32C6_SRC) -- -std=c89 -target riscv32-unknown-elf -march=rv32imac_zicsr -mabi=ilp32 -I$(BUILD)/esp32c6/include -Iinclude -I$(PORT_COMMON_DIR) -I$(ESP32C6_DIR)
 	clang-tidy --quiet $(TEST_SRC) -- -std=c89 -Iinclude -Itests
 
 cross: $(IMAGES)
@@ -190,23 +193,23 @@ $(ESP32C6_GEN): tools/wiregen.py $(BOARD_esp32c6)
 
 $(BUILD)/rp2040/flash/firmware.elf: $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC) $(HEADERS) $(RP2040_DIR)/rp2040.ld
 	@mkdir -p $(@D)
-	$(CROSS_CC) -I$(BUILD)/rp2040/include $(RP2040_FLAGS) -o $@ $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC) -T $(RP2040_DIR)/rp2040.ld $(CROSS_LDFLAGS)
+	$(CROSS_CC) -I$(BUILD)/rp2040/include $(RP2XXX_INC) -I$(RP2040_DIR) $(RP2040_FLAGS) -o $@ $(RP2040_BASE_SRC) $(RP2040_GEN) $(BOOT2_SRC) -T $(RP2040_DIR)/rp2040.ld $(CROSS_LDFLAGS)
 
 $(BUILD)/rp2040/sram/firmware.elf: $(RP2040_BASE_SRC) $(RP2040_GEN) $(HEADERS) $(RP2040_DIR)/rp2040_sram.ld
 	@mkdir -p $(@D)
-	$(CROSS_CC) -I$(BUILD)/rp2040/include $(RP2040_FLAGS) -o $@ $(RP2040_BASE_SRC) $(RP2040_GEN) -T $(RP2040_DIR)/rp2040_sram.ld $(CROSS_LDFLAGS)
+	$(CROSS_CC) -I$(BUILD)/rp2040/include $(RP2XXX_INC) -I$(RP2040_DIR) $(RP2040_FLAGS) -o $@ $(RP2040_BASE_SRC) $(RP2040_GEN) -T $(RP2040_DIR)/rp2040_sram.ld $(CROSS_LDFLAGS)
 
 $(BUILD)/rp2350/flash/firmware.elf: $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC) $(HEADERS) $(RP2350_DIR)/rp2350.ld
 	@mkdir -p $(@D)
-	$(CROSS_CC) -I$(BUILD)/rp2350/include $(RP2350_FLAGS) -o $@ $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC) -T $(RP2350_DIR)/rp2350.ld $(CROSS_LDFLAGS)
+	$(CROSS_CC) -I$(BUILD)/rp2350/include $(RP2XXX_INC) -I$(RP2350_DIR) $(RP2350_FLAGS) -o $@ $(RP2350_BASE_SRC) $(RP2350_GEN) $(RP2350_BLOCK_SRC) -T $(RP2350_DIR)/rp2350.ld $(CROSS_LDFLAGS)
 
 $(BUILD)/rp2350/sram/firmware.elf: $(RP2350_BASE_SRC) $(RP2350_GEN) $(HEADERS) $(RP2350_DIR)/rp2350_sram.ld
 	@mkdir -p $(@D)
-	$(CROSS_CC) -I$(BUILD)/rp2350/include $(RP2350_FLAGS) -o $@ $(RP2350_BASE_SRC) $(RP2350_GEN) -T $(RP2350_DIR)/rp2350_sram.ld $(CROSS_LDFLAGS)
+	$(CROSS_CC) -I$(BUILD)/rp2350/include $(RP2XXX_INC) -I$(RP2350_DIR) $(RP2350_FLAGS) -o $@ $(RP2350_BASE_SRC) $(RP2350_GEN) -T $(RP2350_DIR)/rp2350_sram.ld $(CROSS_LDFLAGS)
 
 $(BUILD)/esp32c6/sram/firmware.elf: $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) $(HEADERS) $(ESP32C6_DIR)/esp32c6_sram.ld
 	@mkdir -p $(@D)
-	$(RISCV_CC) -I$(BUILD)/esp32c6/include $(ESP32C6_FLAGS) -o $@ $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) -T $(ESP32C6_DIR)/esp32c6_sram.ld $(ESP32C6_LDFLAGS)
+	$(RISCV_CC) -I$(BUILD)/esp32c6/include -I$(PORT_COMMON_DIR) -I$(ESP32C6_DIR) $(ESP32C6_FLAGS) -o $@ $(ESP32C6_BASE_SRC) $(ESP32C6_GEN) -T $(ESP32C6_DIR)/esp32c6_sram.ld $(ESP32C6_LDFLAGS)
 
 hw-check: cross
 	$(PYTHON) tools/wiregen.py --board "$(HW_BOARD)" --root $(BUILD)/$(HW_FAMILY) --check
