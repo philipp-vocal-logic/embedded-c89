@@ -16,23 +16,28 @@ SECTIONS
         *(.text*)
         *(.rodata*)
         *(.srodata*)
+        . = ALIGN(4);
     } > RAM
 
     .data :
     {
+        . = ALIGN(4);
         esp32c6_copy_start = .;
         *(.data*)
         *(.sdata*)
+        . = ALIGN(4);
         esp32c6_copy_end = .;
     } > RAM
     esp32c6_copy_load = LOADADDR(.data);
 
     .bss (NOLOAD) :
     {
+        . = ALIGN(4);
         esp32c6_zero_start = .;
         *(.bss*)
         *(.sbss*)
         *(COMMON)
+        . = ALIGN(4);
         esp32c6_zero_end = .;
     } > RAM
 

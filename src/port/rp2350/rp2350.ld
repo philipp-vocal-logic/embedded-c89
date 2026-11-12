@@ -17,21 +17,26 @@ SECTIONS
         KEEP(*(.image_block))
         *(.text*)
         *(.rodata*)
+        . = ALIGN(4);
     } > FLASH
 
     .data :
     {
+        . = ALIGN(4);
         rp2350_copy_start = .;
         *(.data*)
+        . = ALIGN(4);
         rp2350_copy_end = .;
     } > RAM AT > FLASH
     rp2350_copy_load = LOADADDR(.data);
 
     .bss (NOLOAD) :
     {
+        . = ALIGN(4);
         rp2350_zero_start = .;
         *(.bss*)
         *(COMMON)
+        . = ALIGN(4);
         rp2350_zero_end = .;
     } > RAM
 

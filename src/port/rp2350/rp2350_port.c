@@ -4,7 +4,7 @@
 
 static hal_u32 tick_last_us = 0U;
 static hal_u32 tick_rest_us = 0U;
-static volatile hal_u32 tick_ms = 0U;
+__attribute__((used)) static volatile hal_u32 tick_ms = 0U;
 
 static void wait_for_bits(hal_u32 address, hal_u32 mask)
 {

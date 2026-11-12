@@ -12,7 +12,7 @@ int main(void);
 void esp32c6_entry(void);
 void esp32c6_reset(void);
 
-static void esp32c6_fault(void)
+__attribute__((aligned(256), used)) static void esp32c6_fault(void)
 {
     for (;;)
     {
@@ -44,8 +44,13 @@ void esp32c6_reset(void)
     esp32c6_fault();
 }
 
-/* hardware-loader sets only PC on RISC-V SRAM loads; set SP before entering C. */
+/* OpenOCD sets PC to esp32c6_entry on RISC-V SRAM loads; disable MIE, install trap vector and SP. */
 __attribute__((section(".entry"), naked, used)) void esp32c6_entry(void)
 {
-    __asm__ volatile("la sp, esp32c6_stack_top\n\tj esp32c6_reset");
+    __asm__ volatile(
+        "csrci mstatus, 8\n\t"
+        "la t0, esp32c6_fault\n\t"
+        "csrw mtvec, t0\n\t"
+        "la sp, esp32c6_stack_top\n\t"
+        "j esp32c6_reset");
 }

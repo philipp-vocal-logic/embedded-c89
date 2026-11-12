@@ -22,21 +22,26 @@ SECTIONS
         KEEP(*(.vectors))
         *(.text*)
         *(.rodata*)
+        . = ALIGN(4);
     } > FLASH
 
     .data :
     {
+        . = ALIGN(4);
         rp2040_copy_start = .;
         *(.data*)
+        . = ALIGN(4);
         rp2040_copy_end = .;
     } > RAM AT > FLASH
     rp2040_copy_load = LOADADDR(.data);
 
     .bss (NOLOAD) :
     {
+        . = ALIGN(4);
         rp2040_zero_start = .;
         *(.bss*)
         *(COMMON)
+        . = ALIGN(4);
         rp2040_zero_end = .;
     } > RAM
 

@@ -4,7 +4,7 @@
 
 static hal_u32 tick_last_us = 0U;
 static hal_u32 tick_rest_us = 0U;
-static volatile hal_u32 tick_ms = 0U;
+__attribute__((used)) static volatile hal_u32 tick_ms = 0U;
 
 static void write_protected(hal_u32 protect_address, hal_u32 target_address, hal_u32 word)
 {

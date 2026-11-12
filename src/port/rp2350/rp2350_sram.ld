@@ -14,21 +14,26 @@ SECTIONS
         KEEP(*(.vectors))
         *(.text*)
         *(.rodata*)
+        . = ALIGN(4);
     } > RAM
 
     .data :
     {
+        . = ALIGN(4);
         rp2350_copy_start = .;
         *(.data*)
+        . = ALIGN(4);
         rp2350_copy_end = .;
     } > RAM
     rp2350_copy_load = LOADADDR(.data);
 
     .bss (NOLOAD) :
     {
+        . = ALIGN(4);
         rp2350_zero_start = .;
         *(.bss*)
         *(COMMON)
+        . = ALIGN(4);
         rp2350_zero_end = .;
     } > RAM
 
