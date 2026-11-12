@@ -1,0 +1,12 @@
+id = "REQ-LOG"
+title = "Central application logging macros dispatch DLT v1 trace events and support compile-time severity stripping"
+acceptance = [
+    "Dispatch 0-, 1- and 2-argument application log events with millisecond timestamps to a centrally bound DLT logger.",
+    "Filter application log macros at compile time by APP_LOG_LEVEL and compile out all logging when APP_LOG_LEVEL is 0.",
+]
+tests = [
+    "tests/test_app_log.c::test_app_log_encodes_severities_arities_and_timestamps",
+    "tests/test_app_log.c::test_app_log_ignores_events_when_unbound",
+    "tests/test_app_log_error.c::test_app_log_error_level_strips_lower_severities",
+    "tests/test_app_log_off.c::test_app_log_off_level_strips_all_macros",
+]

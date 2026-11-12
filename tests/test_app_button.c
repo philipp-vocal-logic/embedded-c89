@@ -1,4 +1,7 @@
 #include "app/app.h"
+#include "app/app_control.h"
+#include "app/app_log.h"
+#include "dlt_test_support.h"
 #include "min_test.h"
 #include "port/fake_port.h"
 
@@ -7,28 +10,15 @@
 
 static const hal_signal button = {BUTTON_PIN, HAL_DIR_IN, HAL_PULL_UP, HAL_FALSE};
 static const hal_signal user_led = {USER_PIN, HAL_DIR_OUT, HAL_PULL_NONE, HAL_TRUE};
-
-static const hal_u8 trace_ecu_id[DLT_ID_LENGTH] = {(hal_u8)'E', (hal_u8)'C', (hal_u8)'U', (hal_u8)'1'};
-static const hal_u8 trace_app_id[DLT_ID_LENGTH] = {(hal_u8)'A', (hal_u8)'P', (hal_u8)'P', (hal_u8)'1'};
-static const hal_u8 trace_ctx_id[DLT_ID_LENGTH] = {(hal_u8)'S', (hal_u8)'T', (hal_u8)'A', (hal_u8)'T'};
-static dlt_ringbuffer trace_ring;
-static const dlt_output_config trace_outputs[1] = {
-    {DLT_INTERFACE_RINGBUFFER, DLT_SEVERITY_VERBOSE, HAL_NULL}};
-static dlt_logger trace_logger;
-static dlt_rpc trace_rpc;
+static dlt_test_fixture fixture;
 
 void setUp(void)
 {
     fake_port_reset();
-    app_button_trace(HAL_NULL);
-    app_button_control(HAL_NULL);
+    dlt_test_reset(&fixture);
     (void)hal_signal_configure(&button);
     (void)hal_signal_configure(&user_led);
     fake_port_set_input(BUTTON_PIN, HAL_TRUE); /* released (active low) */
-    (void)dlt_ringbuffer_init(&trace_ring, 16U);
-    (void)dlt_logger_init(
-        &trace_logger, trace_ecu_id, trace_app_id, trace_ctx_id, trace_outputs, 1U, &trace_ring);
-    (void)dlt_rpc_init(&trace_rpc, &trace_logger);
 }
 
 void tearDown(void)
@@ -43,24 +33,6 @@ static void sample_button(hal_bool pressed, hal_u8 count)
     {
         app_button_run();
     }
-}
-
-static hal_u32 decode_u32_le(const hal_u8 *buffer)
-{
-    return (hal_u32)buffer[0] | ((hal_u32)buffer[1] << 8U) | ((hal_u32)buffer[2] << 16U) |
-           ((hal_u32)buffer[3] << 24U);
-}
-
-static void assert_dlt_packet(
-    hal_u8 index, dlt_severity severity, hal_u32 message_id, hal_i32 first_argument)
-{
-    hal_u8 packet[DLT_RINGBUFFER_SLOT_BYTES];
-    hal_u8 length = 0U;
-    TEST_ASSERT_EQUAL_STATUS(HAL_OK, dlt_ringbuffer_read(&trace_ring, index, packet, &length));
-    TEST_ASSERT_TRUE(length >= 30U);
-    TEST_ASSERT_EQUAL_UINT8((hal_u8)((hal_u32)severity << 4U), packet[12]);
-    TEST_ASSERT_EQUAL_UINT32(message_id, decode_u32_le(&packet[22]));
-    TEST_ASSERT_EQUAL_INT32(first_argument, (hal_i32)decode_u32_le(&packet[26]));
 }
 
 static void test_button_press_after_stable_samples(void)
@@ -98,6 +70,7 @@ static void test_button_ignores_short_bounce(void)
 
 static void test_button_read_fault_keeps_led(void)
 {
+    hal_bool pressed = HAL_TRUE;
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_init(&button, &user_led));
     sample_button(HAL_TRUE, (hal_u8)(APP_DEBOUNCE_SAMPLES - 1U));
     fake_port_set_fault(BUTTON_PIN, HAL_TRUE);
@@ -111,14 +84,20 @@ static void test_button_read_fault_keeps_led(void)
     fake_port_set_fault(USER_PIN, HAL_TRUE);
     sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
     TEST_ASSERT_EQUAL_UINT32(2U, app_button_errors());
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_state(&pressed));
+    TEST_ASSERT_TRUE(pressed == HAL_FALSE);
+    fake_port_set_fault(USER_PIN, HAL_FALSE);
+    sample_button(HAL_FALSE, 1U);
+    TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
 }
 
 static void test_button_rejects_missing_signals(void)
 {
     hal_bool pressed = HAL_FALSE;
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_init(HAL_NULL, &user_led));
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_init(&user_led, &user_led));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_init(&button, HAL_NULL));
-    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_init(&button, &button)); /* LED must be output */
+    TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_init(&button, &button));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_state(HAL_NULL));
     TEST_ASSERT_EQUAL_STATUS(HAL_ERR_ARG, app_button_state(&pressed));
     app_button_run();
@@ -127,12 +106,10 @@ static void test_button_rejects_missing_signals(void)
 
 static void test_button_traces_debounced_state_and_faults_to_sram_ringbuffer(void)
 {
-    app_button_trace(&trace_logger);
+    dlt_test_bind_logger(&fixture);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_init(&button, &user_led));
     sample_button(HAL_TRUE, (hal_u8)(APP_DEBOUNCE_SAMPLES - 1U));
-    TEST_ASSERT_EQUAL_UINT8(1U, dlt_ringbuffer_count(&trace_ring));
     sample_button(HAL_TRUE, 1U);
-    TEST_ASSERT_EQUAL_UINT8(2U, dlt_ringbuffer_count(&trace_ring));
 
     fake_port_set_fault(BUTTON_PIN, HAL_TRUE);
     app_button_run();
@@ -140,11 +117,19 @@ static void test_button_traces_debounced_state_and_faults_to_sram_ringbuffer(voi
     fake_port_set_fault(USER_PIN, HAL_TRUE);
     sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
 
-    TEST_ASSERT_EQUAL_UINT8(4U, dlt_ringbuffer_count(&trace_ring));
-    assert_dlt_packet(0U, DLT_SEVERITY_INFO, APP_TRACE_BUTTON_INIT, 0);
-    assert_dlt_packet(1U, DLT_SEVERITY_INFO, APP_TRACE_BUTTON_STATE, 1);
-    assert_dlt_packet(2U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 1);
-    assert_dlt_packet(3U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 2);
+#if APP_LOG_LEVEL >= APP_LOG_LEVEL_INFO
+    TEST_ASSERT_EQUAL_UINT8(4U, dlt_ringbuffer_count(&fixture.ring));
+    DLT_TEST_ASSERT_PACKET_0(&fixture, 0U, DLT_SEVERITY_INFO, APP_TRACE_BUTTON_INIT);
+    DLT_TEST_ASSERT_PACKET_1(&fixture, 1U, DLT_SEVERITY_INFO, APP_TRACE_BUTTON_STATE, 1);
+    DLT_TEST_ASSERT_PACKET_1(&fixture, 2U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 1);
+    DLT_TEST_ASSERT_PACKET_1(&fixture, 3U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 2);
+#elif APP_LOG_LEVEL >= APP_LOG_LEVEL_ERROR
+    TEST_ASSERT_EQUAL_UINT8(2U, dlt_ringbuffer_count(&fixture.ring));
+    DLT_TEST_ASSERT_PACKET_1(&fixture, 0U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 1);
+    DLT_TEST_ASSERT_PACKET_1(&fixture, 1U, DLT_SEVERITY_ERROR, APP_TRACE_BUTTON_FAULT, 2);
+#else
+    TEST_ASSERT_EQUAL_UINT8(0U, dlt_ringbuffer_count(&fixture.ring));
+#endif
 }
 
 static void test_button_manual_mode_applies_flag_on_scheduled_ticks(void)
@@ -153,11 +138,10 @@ static void test_button_manual_mode_applies_flag_on_scheduled_ticks(void)
     static const hal_i32 flag_press[2] = {(hal_i32)APP_RPC_FLAG_BUTTON, 1};
     static const hal_i32 flag_release[2] = {(hal_i32)APP_RPC_FLAG_BUTTON, 0};
 
-    app_button_trace(&trace_logger);
-    app_button_control(&trace_rpc);
+    dlt_test_bind(&fixture);
     TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_init(&button, &user_led));
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_rpc_request(&trace_rpc, 10U, DLT_RPC_SERVICE_SWITCH_MODE, manual_mode, 1U));
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 10U, DLT_RPC_SERVICE_SWITCH_MODE, manual_mode, 1U));
 
     /* Physical button presses are ignored while manual control mode is active. */
     sample_button(HAL_TRUE, APP_DEBOUNCE_SAMPLES);
@@ -165,13 +149,41 @@ static void test_button_manual_mode_applies_flag_on_scheduled_ticks(void)
 
     /* Setting the RPC flag only takes effect as scheduled ticks advance. */
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_rpc_request(&trace_rpc, 20U, DLT_RPC_SERVICE_SET_FLAG, flag_press, 2U));
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 20U, DLT_RPC_SERVICE_SET_FLAG, flag_press, 2U));
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
     sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_TRUE);
 
     TEST_ASSERT_EQUAL_STATUS(
-        HAL_OK, dlt_rpc_request(&trace_rpc, 30U, DLT_RPC_SERVICE_SET_FLAG, flag_release, 2U));
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 30U, DLT_RPC_SERVICE_SET_FLAG, flag_release, 2U));
+    sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
+    TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
+}
+
+static void test_button_manual_mode_exit_clears_latched_press(void)
+{
+    static const hal_i32 normal_mode[1] = {0};
+    static const hal_i32 manual_mode[1] = {1};
+    static const hal_i32 flag_press[2] = {(hal_i32)APP_RPC_FLAG_BUTTON, 1};
+
+    dlt_test_bind(&fixture);
+    TEST_ASSERT_EQUAL_STATUS(HAL_OK, app_button_init(&button, &user_led));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 10U, DLT_RPC_SERVICE_SWITCH_MODE, manual_mode, 1U));
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 20U, DLT_RPC_SERVICE_SET_FLAG, flag_press, 2U));
+    sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
+    TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_TRUE);
+
+    /* Returning to normal mode releases via physical input and clears manual latch. */
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 30U, DLT_RPC_SERVICE_SWITCH_MODE, normal_mode, 1U));
+    sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
+    TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
+
+    /* Re-entering manual mode without a new flag must not replay the stale press. */
+    TEST_ASSERT_EQUAL_STATUS(
+        HAL_OK, dlt_rpc_request(&fixture.rpc, 40U, DLT_RPC_SERVICE_SWITCH_MODE, manual_mode, 1U));
     sample_button(HAL_FALSE, APP_DEBOUNCE_SAMPLES);
     TEST_ASSERT_TRUE(fake_port_output(USER_PIN) == HAL_FALSE);
 }
@@ -185,5 +197,6 @@ int main(void)
     RUN_TEST(test_button_rejects_missing_signals);
     RUN_TEST(test_button_traces_debounced_state_and_faults_to_sram_ringbuffer);
     RUN_TEST(test_button_manual_mode_applies_flag_on_scheduled_ticks);
+    RUN_TEST(test_button_manual_mode_exit_clears_latched_press);
     return UNITY_END();
 }

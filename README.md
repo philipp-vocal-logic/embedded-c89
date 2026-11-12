@@ -31,6 +31,7 @@ sudo apt-get update && sudo apt-get install -y gcc clang llvm cppcheck clang-tid
 git config core.hooksPath .githooks
 uv sync
 make check            # gen-check, lint, host tests, coverage, cross builds
+make cross LOG_LEVEL=0 # production cross build with DLT/RPC diagnostics compiled out (0..6)
 uv run harness check  # all policy checks from .policy/workflow.toml
 ```
 

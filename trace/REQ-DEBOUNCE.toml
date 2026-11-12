@@ -8,6 +8,7 @@ acceptance = [
 tests = [
     "tests/test_app_button.c::test_button_ignores_short_bounce",
     "tests/test_app_button.c::test_button_manual_mode_applies_flag_on_scheduled_ticks",
+    "tests/test_app_button.c::test_button_manual_mode_exit_clears_latched_press",
     "tests/test_app_button.c::test_button_press_after_stable_samples",
     "tests/test_app_button.c::test_button_read_fault_keeps_led",
     "tests/test_app_button.c::test_button_rejects_missing_signals",
